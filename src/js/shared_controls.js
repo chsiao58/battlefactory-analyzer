@@ -31,9 +31,13 @@ function startsWith(string, target) {
 	return (string || '').slice(0, target.length) === target;
 }
 
+function endsWith(string, target) {
+	return (string || '').slice(-target.length) === target;
+}
+
 var LEGACY_STATS_RBY = ["hp", "at", "df", "sl", "sp"];
 var LEGACY_STATS_GSC = ["hp", "at", "df", "sa", "sd", "sp"];
-var LEGACY_STATS = [[], LEGACY_STATS_RBY, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC];
+var LEGACY_STATS = [LEGACY_STATS_GSC, LEGACY_STATS_RBY, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC, LEGACY_STATS_GSC];
 var HIDDEN_POWER_REGEX = /Hidden Power (\w*)/;
 
 var CALC_STATUS = {
@@ -72,6 +76,7 @@ var bounds = {
 	"evs": [0, 252],
 	"ivs": [0, 31],
 	"dvs": [0, 15],
+	"sps": [0, 32],
 	"move-bp": [0, 65535]
 };
 for (var bounded in bounds) {
@@ -86,8 +91,31 @@ function validate(obj, min, max) {
 	obj.val(Math.max(min, Math.min(max, ~~obj.val())));
 }
 
+$("input:radio[name='format']").change(function () {
+	var gameType = $("input:radio[name='format']:checked").val();
+	if (gameType === 'Singles') {
+		$("input:checkbox[name='ruin']:checked").prop("checked", false);
+	}
+	$(".format-specific." + gameType.toLowerCase()).each(function () {
+		if ($(this).hasClass("gen-specific") && !$(this).hasClass("g" + gen)) {
+			return;
+		}
+		$(this).show();
+	});
+	$(".format-specific").not("." + gameType.toLowerCase()).hide();
+});
+
+var defaultLevel = 100;
+$("input:radio[name='defaultLevel']").change(function () {
+	defaultLevel = $("input:radio[name='defaultLevel']:checked").val();
+	$("#levelL1").val(defaultLevel);
+	$("#levelR1").val(defaultLevel);
+	$("#levelL1").trigger("change");
+	$("#levelR1").trigger("change");
+});
+
 // auto-calc stats and current HP on change
-$(".level").keyup(function () {
+$(".level").bind("keyup change", function () {
 	var poke = $(this).closest(".poke-info");
 	calcHP(poke);
 	calcStats(poke);
@@ -95,25 +123,28 @@ $(".level").keyup(function () {
 $(".nature").bind("keyup change", function () {
 	calcStats($(this).closest(".poke-info"));
 });
-$(".hp .base, .hp .evs, .hp .ivs").bind("keyup change", function () {
+$(".hp .base, .hp .evs, .hp .ivs, .hp .sps").bind("keyup change", function () {
 	calcHP($(this).closest(".poke-info"));
 });
-$(".at .base, .at .evs, .at .ivs").bind("keyup change", function () {
+$(".at .base, .at .evs, .at .ivs, .at .sps").bind("keyup change", function () {
 	calcStat($(this).closest(".poke-info"), 'at');
 });
-$(".df .base, .df .evs, .df .ivs").bind("keyup change", function () {
+$(".df .base, .df .evs, .df .ivs , .df .sps").bind("keyup change", function () {
 	calcStat($(this).closest(".poke-info"), 'df');
 });
-$(".sa .base, .sa .evs, .sa .ivs").bind("keyup change", function () {
+$(".sa .base, .sa .evs, .sa .ivs, .sa .sps").bind("keyup change", function () {
 	calcStat($(this).closest(".poke-info"), 'sa');
 });
-$(".sd .base, .sd .evs, .sd .ivs").bind("keyup change", function () {
+$(".sd .base, .sd .evs, .sd .ivs, .sd .sps").bind("keyup change", function () {
 	calcStat($(this).closest(".poke-info"), 'sd');
 });
-$(".sp .base, .sp .evs, .sp .ivs").bind("keyup change", function () {
+$(".sp .base, .sp .evs, .sp .ivs, .sp .sps").bind("keyup change", function () {
 	calcStat($(this).closest(".poke-info"), 'sp');
 });
-$(".sl .base").keyup(function () {
+$(".evs, .sps").bind('keyup change', function () {
+	totalEVs($(this).closest(".poke-info"));
+});
+$(".sl .base, .sl .evs").bind("keyup change", function () {
 	calcStat($(this).closest(".poke-info"), 'sl');
 });
 $(".at .dvs").keyup(function () {
@@ -148,29 +179,50 @@ $(".sl .dvs").keyup(function () {
 	poke.find(".hp .dvs").val(getHPDVs(poke));
 	calcHP(poke);
 });
-$('input[type=radio][name=ivL]').change(function() {
+
+$('input[type=radio][name=ivL]').change(function () {
 	var poke = $(this).closest(".poke-info");
 	$(".ivL").val(this.value);
 	calcHP(poke);
-   calcStats(poke);
+	calcStats(poke);
 });
-$('input[type=radio][name=ivR]').change(function() {
+$('input[type=radio][name=ivR]').change(function () {
 	var poke = $(this).closest(".poke-info");
 	$(".ivR").val(this.value);
-   calcStats(poke);
 	calcHP(poke);
+	calcStats(poke);
 });
-$('input[type=radio][name=level]').change(function() {
+$('input[type=radio][name=level]').change(function () {
 	$(".level").val(this.value);
-	$(".poke-info").each(function() {
+	$(".poke-info").each(function () {
+		calcHP($(this));
 		calcStats($(this));
-      calcHP($(this));
 	});
 });
-$('input[type=radio][name=round]').change(function() {
-	$("#ivL"+this.value).prop("checked", true).change();
-	$("#ivR"+this.value).prop("checked", true).change();
+$('input[type=radio][name=round]').change(function () {
+	$("#ivL" + this.value).prop("checked", true).change();
+	$("#ivR" + this.value).prop("checked", true).change();
 });
+
+// The Battle Factory level and round buttons only exist on the main (One vs One) page
+function isBattleFactory() {
+	return gen === 4 && $("input[name=round]").length > 0;
+}
+
+function getForcedTeraType(pokemonName) {
+	if (startsWith(pokemonName, "Ogerpon-Cornerstone")) {
+		return "Rock";
+	} else if (startsWith(pokemonName, "Ogerpon-Hearthflame")) {
+		return "Fire";
+	} else if (pokemonName === "Ogerpon" || startsWith(pokemonName, "Ogerpon-Teal")) {
+		return "Grass";
+	} else if (startsWith(pokemonName, "Ogerpon-Wellspring")) {
+		return "Water";
+	} else if (startsWith(pokemonName, "Terapagos")) {
+		return "Stellar";
+	}
+	return null;
+}
 
 function getHPDVs(poke) {
 	return (~~poke.find(".at .dvs").val() % 2) * 8 +
@@ -231,133 +283,157 @@ $(".percent-hp").keyup(function () {
 });
 
 $(".ability").bind("keyup change", function () {
-	$(this).closest(".poke-info").find(".move-hits").val($(this).val() === 'Skill Link' ? 5 : 3);
-
 	var ability = $(this).closest(".poke-info").find(".ability").val();
 
-	var TOGGLE_ABILITIES = ['Flash Fire', 'Intimidate', 'Minus', 'Plus', 'Slow Start', 'Unburden', 'Stakeout'];
+	for (var i = 1; i <= 4; i++) {
+		var moveSelector = ".move" + i;
+		var moveHits = 3;
 
-	if (TOGGLE_ABILITIES.indexOf(ability) >= 0) {
+		var moveName = $(this).closest(".poke-info").find(moveSelector).find(".select2-chosen").text();
+		var move = moves[moveName] || moves['(No Move)'];
+		if (move.multiaccuracy) {
+			moveHits = move.multihit;
+		} else if (ability === 'Skill Link') {
+			moveHits = 5;
+		} else if ($(this).closest(".poke-info").find(".item").val() === 'Loaded Dice') {
+			moveHits = 4;
+		}
+		$(this).closest(".poke-info").find(moveSelector).find(".move-hits").val(moveHits);
+	}
+
+	var TOGGLE_ABILITIES = {
+		on: ['Intimidate', 'Slow Start', 'Teraform Zero'],
+		off: ['Flash Fire', 'Minus', 'Plus', 'Unburden', 'Analytic', 'Stakeout', 'Electromorphosis'],
+	};
+
+	if (gen !== 8) {
+		TOGGLE_ABILITIES.on.push('Intrepid Sword', 'Dauntless Shield');
+	}
+
+	if (TOGGLE_ABILITIES.on.indexOf(ability) >= 0) {
 		$(this).closest(".poke-info").find(".abilityToggle").show();
+		$(this).closest(".poke-info").find(".abilityToggle").prop("checked", true);
+	} else if (TOGGLE_ABILITIES.off.indexOf(ability) >= 0) {
+		$(this).closest(".poke-info").find(".abilityToggle").show();
+		$(this).closest(".poke-info").find(".abilityToggle").prop("checked", false);
 	} else {
 		$(this).closest(".poke-info").find(".abilityToggle").hide();
 	}
+
+	checkRivalry(ability);
+
+	var boostedStat = $(this).closest(".poke-info").find(".boostedStat");
+	if (ability === "Protosynthesis" || ability === "Quark Drive") {
+		boostedStat.show();
+		autosetQP($(this).closest(".poke-info"));
+	} else {
+		boostedStat.val("");
+		boostedStat.hide();
+	}
+
+	if (ability === "Supreme Overlord") {
+		$(this).closest(".poke-info").find(".alliesFainted").show();
+	} else {
+		$(this).closest(".poke-info").find(".alliesFainted").val('0');
+		$(this).closest(".poke-info").find(".alliesFainted").hide();
+	}
+
 });
+
+function autosetQP(pokemon) {
+	var currentWeather = $("input:radio[name='weather']:checked").val();
+	var currentTerrain = $("input:radio[name='terrain']:checked").val();
+
+	var item = pokemon.find(".item").val();
+	var ability = pokemon.find(".ability").val();
+	var boostedStat = pokemon.find(".boostedStat").val();
+
+	if (!boostedStat || boostedStat === "auto") {
+		if (
+			(item === "Booster Energy") ||
+			(ability === "Protosynthesis" && currentWeather === "Sun") ||
+			(ability === "Quark Drive" && currentTerrain === "Electric")
+		) {
+			pokemon.find(".boostedStat").val("auto");
+		} else {
+			pokemon.find(".boostedStat").val("");
+		}
+	}
+}
 
 $("#p1 .ability").bind("keyup change", function () {
 	autosetWeather($(this).val(), 0);
 	autosetTerrain($(this).val(), 0);
+	autosetQP($(this).closest(".poke-info"));
 });
 
-var lastManualWeather = "";
-var lastAutoWeather = ["", ""];
-function autosetWeather(ability, i) {
-	var currentWeather = $("input:radio[name='weather']:checked").val();
-	if (lastAutoWeather.indexOf(currentWeather) === -1) {
-		lastManualWeather = currentWeather;
-		lastAutoWeather[1 - i] = "";
-	}
-	switch (ability) {
-	case "Drought":
-		lastAutoWeather[i] = "Sun";
-		$("#sun").prop("checked", true);
-		break;
-	case "Drizzle":
-		lastAutoWeather[i] = "Rain";
-		$("#rain").prop("checked", true);
-		break;
-	case "Sand Stream":
-		lastAutoWeather[i] = "Sand";
-		$("#sand").prop("checked", true);
-		break;
-	case "Snow Warning":
-		lastAutoWeather[i] = "Hail";
-		$("#hail").prop("checked", true);
-		break;
-	case "Desolate Land":
-		lastAutoWeather[i] = "Harsh Sunshine";
-		$("#harsh-sunshine").prop("checked", true);
-		break;
-	case "Primordial Sea":
-		lastAutoWeather[i] = "Heavy Rain";
-		$("#heavy-rain").prop("checked", true);
-		break;
-	case "Delta Stream":
-		lastAutoWeather[i] = "Strong Winds";
-		$("#strong-winds").prop("checked", true);
-		break;
-	default:
-		lastAutoWeather[i] = "";
-		var newWeather = lastAutoWeather[1 - i] !== "" ? lastAutoWeather[1 - i] : "";
-		$("input:radio[name='weather'][value='" + newWeather + "']").prop("checked", true);
-		break;
-	}
-}
-
-var lastManualTerrain = "";
-var lastAutoTerrain = ["", ""];
-function autosetTerrain(ability, i) {
-	var currentTerrain = $("input:checkbox[name='terrain']:checked").val() || "No terrain";
-	if (lastAutoTerrain.indexOf(currentTerrain) === -1) {
-		lastManualTerrain = currentTerrain;
-		lastAutoTerrain[1 - i] = "";
-	}
-	// terrain input uses checkbox instead of radio, need to uncheck all first
-	$("input:checkbox[name='terrain']:checked").prop("checked", false);
-	switch (ability) {
-	case "Electric Surge":
-		lastAutoTerrain[i] = "Electric";
-		$("#electric").prop("checked", true);
-		break;
-	case "Grassy Surge":
-		lastAutoTerrain[i] = "Grassy";
-		$("#grassy").prop("checked", true);
-		break;
-	case "Misty Surge":
-		lastAutoTerrain[i] = "Misty";
-		$("#misty").prop("checked", true);
-		break;
-	case "Psychic Surge":
-		lastAutoTerrain[i] = "Psychic";
-		$("#psychic").prop("checked", true);
-		break;
-	default:
-		lastAutoTerrain[i] = "";
-		var newTerrain = lastAutoTerrain[1 - i] !== "" ? lastAutoTerrain[1 - i] : lastManualTerrain;
-		if ("No terrain" !== newTerrain) {
-			$("input:checkbox[name='terrain'][value='" + newTerrain + "']").prop("checked", true);
-		}
-		break;
-	}
-}
-
-$("#p1 .item").bind("keyup change", function () {
-	autosetStatus("#p1", $(this).val());
+$("input[name='weather']").change(function () {
+	var allPokemon = $('.poke-info');
+	allPokemon.each(function () {
+		autosetQP($(this));
+	});
+	stickyWeather.updateWeather();
 });
 
-var lastManualStatus = {"#p1": "Healthy"};
-var lastAutoStatus = {"#p1": "Healthy"};
-function autosetStatus(p, item) {
-	var currentStatus = $(p + " .status").val();
-	if (currentStatus !== lastAutoStatus[p]) {
-		lastManualStatus[p] = currentStatus;
-	}
-	if (item === "Flame Orb") {
-		lastAutoStatus[p] = "Burned";
-		$(p + " .status").val("Burned");
-		$(p + " .status").change();
-	} else if (item === "Toxic Orb") {
-		lastAutoStatus[p] = "Badly Poisoned";
-		$(p + " .status").val("Badly Poisoned");
-		$(p + " .status").change();
+var weatherAbilities = {
+	"Drought": "sun",
+	"Orichalcum Pulse": "sun",
+	"Drizzle": "rain",
+	"Sand Stream": "sand",
+	"Snow Warning": "hail",
+	"Desolate Land": "harsh-sunshine",
+	"Primordial Sea": "heavy-rain",
+	"Delta Stream": "strong-winds",
+};
+var weatherAbilitiesSVChampions = JSON.parse(JSON.stringify(weatherAbilities));
+weatherAbilitiesSVChampions["Snow Warning"] = "snow";
+var lastAutoWeather = ["clear", "clear"];
+
+function autosetWeather(ability, p) {
+	var weatherAbilityList = (gen === 0 || gen >= 9) ? weatherAbilitiesSVChampions : weatherAbilities;
+	if (ability in weatherAbilityList) {
+		lastAutoWeather[p] = weatherAbilityList[ability];
 	} else {
-		lastAutoStatus[p] = "Healthy";
-		if (currentStatus !== lastManualStatus[p]) {
-			$(p + " .status").val(lastManualStatus[p]);
-			$(p + " .status").change();
-		}
+		lastAutoWeather[p] = "clear";
+	}
+	if (!$('.locked-weather').length) {
+		$("#" + (lastAutoWeather[p] === "clear" ? lastAutoWeather[1 - p] : lastAutoWeather[p])).prop("checked", true);
+		stickyWeather.updateWeather();
 	}
 }
+
+$("input[name='terrain']").change(function () {
+	var allPokemon = $('.poke-info');
+	allPokemon.each(function () {
+		autosetQP($(this));
+	});
+	stickyTerrain.updateTerrain();
+});
+
+var terrainAbilities = {
+	"Electric Surge": "electric",
+	"Hadron Engine": "electric",
+	"Grassy Surge": "grassy",
+	"Misty Surge": "misty",
+	"Psychic Surge": "psychic",
+};
+var lastAutoTerrain = ["noTerrain", "noTerrain"];
+
+function autosetTerrain(ability, p) {
+	if (ability in terrainAbilities) {
+		lastAutoTerrain[p] = terrainAbilities[ability];
+	} else {
+		lastAutoTerrain[p] = "noTerrain";
+	}
+	if (!$('.locked-terrain').length) {
+		$("#" + (lastAutoTerrain[p] === "noTerrain" ? lastAutoTerrain[1 - p] : lastAutoTerrain[p])).prop("checked", true);
+		stickyTerrain.updateTerrain();
+	}
+}
+
+$(".boost-all").bind("keyup change", function () {
+	$("input:checkbox[name=" + $(this).attr("name") + "]").not(this).prop("checked", false);
+});
 
 $(".status").bind("keyup change", function () {
 	if ($(this).val() === 'Badly Poisoned') {
@@ -367,16 +443,29 @@ $(".status").bind("keyup change", function () {
 	}
 });
 
-var lockerMove = "";
+$(".max").change(function () {
+	var maxState = $(this).prop("checked");
+	var pokeObj = $(this).closest(".poke-info");
+	pokeObj.find(".move-crit").each(function () {
+		if ($(this).attr("autocrit") === "yes") $(this).prop("checked", !maxState);
+	});
+});
+
+$(".teraType").change(function () {
+	var pokeObj = $(this).closest(".poke-info");
+	var checked = pokeObj.find(".teraToggle").prop("checked");
+	stellarButtonsVisibility(pokeObj, $(this).val() === "Stellar" && checked);
+});
+
 // auto-update move details on select
 $(".move-selector").change(function () {
+	var pokeObj = $(this).closest(".poke-info");
 	var moveName = $(this).val();
 	var move = moves[moveName] || moves['(No Move)'];
 	var moveGroupObj = $(this).parent();
 	moveGroupObj.children(".move-bp").val(moveName === 'Present' ? 40 : move.bp);
 	var m = moveName.match(HIDDEN_POWER_REGEX);
 	if (m) {
-		var pokeObj = $(this).closest(".poke-info");
 		var pokemon = createPokemon(pokeObj);
 		var actual = calc.Stats.getHiddenPower(GENERATION, pokemon.ivs);
 		if (actual.type !== m[1]) {
@@ -406,7 +495,6 @@ $(".move-selector").change(function () {
 		}
 	} else if (gen >= 2 && gen <= 6 && HIDDEN_POWER_REGEX.test($(this).attr('data-prev'))) {
 		// If this selector was previously Hidden Power but now isn't, reset all IVs/DVs to max.
-		var pokeObj = $(this).closest(".poke-info");
 		for (var i = 0; i < LEGACY_STATS[gen].length; i++) {
 			var legacyStat = LEGACY_STATS[gen][i];
 			pokeObj.find("." + legacyStat + " .ivs").val(31);
@@ -416,39 +504,96 @@ $(".move-selector").change(function () {
 	$(this).attr('data-prev', moveName);
 	moveGroupObj.children(".move-type").val(move.type);
 	moveGroupObj.children(".move-cat").val(move.category);
-	moveGroupObj.children(".move-crit").prop("checked", move.willCrit === true);
-
 	var stat = move.category === 'Special' ? 'spa' : 'atk';
-	var dropsStats =
-		move.self && move.self.boosts && move.self.boosts[stat] && move.self.boosts[stat] < 0;
-	if (Array.isArray(move.multihit)) {
-		moveGroupObj.children(".stat-drops").hide();
+
+	if (Array.isArray(move.multihit) || (!isNaN(move.multihit) && move.multiaccuracy)) {
+		moveGroupObj.children(".move-times").hide();
+		moveGroupObj.children(".move-times").val(1);
+		moveGroupObj.children(".move-hits").empty();
+		if (!isNaN(move.multihit)) {
+			for (var i = 1; i <= move.multihit; i++) {
+				moveGroupObj.children(".move-hits").append("<option value=" + i + ">" + i + " hits</option>");
+			}
+		} else {
+			for (var i = 1; i <= move.multihit[1]; i++) {
+				moveGroupObj.children(".move-hits").append("<option value=" + i + ">" + i + " hits</option>");
+			}
+		}
 		moveGroupObj.children(".move-hits").show();
 		var pokemon = $(this).closest(".poke-info");
-		var moveHits = (pokemon.find(".ability").val() === 'Skill Link' || pokemon.find(".item").val() === 'Grip Claw') ? 5 : 3;
+
+		var moveHits = 3;
+		if (move.multiaccuracy) {
+			moveHits = move.multihit;
+		} else if (pokemon.find('.ability').val() === 'Skill Link') {
+			moveHits = 5;
+		} else if (pokemon.find(".item").val() === 'Loaded Dice') {
+			moveHits = 4;
+		}
+
 		moveGroupObj.children(".move-hits").val(moveHits);
-	} else if (dropsStats) {
+	} else if (!isNaN(move.multihit)) {
+		moveGroupObj.children(".move-hits").val(1);
 		moveGroupObj.children(".move-hits").hide();
-		moveGroupObj.children(".stat-drops").show();
+		moveGroupObj.children(".move-times").val(1);
+		moveGroupObj.children(".move-times").hide();
 	} else {
+		moveGroupObj.children(".move-hits").val(1);
 		moveGroupObj.children(".move-hits").hide();
-		moveGroupObj.children(".stat-drops").hide();
+		moveGroupObj.children(".move-times").show();
 	}
+	var isDynamaxed = pokeObj.find(".max").prop("checked");
+	moveGroupObj.children(".move-crit").prop("checked", !isDynamaxed && move.willCrit === true);
+	moveGroupObj.find(".move-crit").attr("autocrit", move.willCrit ? "yes" : "no");
 	moveGroupObj.children(".move-z").prop("checked", false);
 });
 
 $(".item").change(function () {
 	var itemName = $(this).val();
-	var $metronomeControl = $(this).closest('.poke-info').find('.metronome');
+	var pokeObj = $(this).closest('.poke-info');
+
+	var $metronomeControl = pokeObj.find('.metronome');
 	if (itemName === "Metronome") {
 		$metronomeControl.show();
 	} else {
 		$metronomeControl.hide();
 	}
+
+	if (itemName === "Flame Orb") {
+		pokeObj.find(".status").val("Burned");
+		pokeObj.find(".status").change();
+	} else if (itemName === "Toxic Orb") {
+		pokeObj.find(".status").val("Badly Poisoned");
+		pokeObj.find(".status").change();
+	} else if (($(this).attr('data-prev') === "Flame Orb" && pokeObj.find(".status").val() === "Burned") ||
+			($(this).attr('data-prev') === "Toxic Orb" && pokeObj.find(".status").val() === "Badly Poisoned")) {
+		pokeObj.find(".status").val("Healthy");
+		pokeObj.find(".status").change();
+	}
+
+	for (var i = 1; i <= 4; i++) {
+		var moveSelector = ".move" + i;
+		var moveHits = 3;
+
+		var moveName = pokeObj.find(moveSelector).find(".select2-chosen").text();
+		var move = moves[moveName] || moves['(No Move)'];
+		if (move.multiaccuracy) {
+			moveHits = move.multihit;
+		} else if (pokeObj.find(".ability").val() === 'Skill Link') {
+			moveHits = 5;
+		} else if (pokeObj.find(".item").val() === 'Loaded Dice') {
+			moveHits = 4;
+		}
+		pokeObj.find(moveSelector).find(".move-hits").val(moveHits);
+	}
+
+	autosetQP(pokeObj);
+	pokeObj.find('.item').attr('data-prev', itemName);
 });
 
 function smogonAnalysis(pokemonName) {
-	var generation = ["rb", "gs", "rs", "dp", "bw", "xy", "sm", "ss"][gen - 1];
+	var generation = ["champions", "rb", "gs", "rs", "dp", "bw", "xy", "sm", "ss", "sv"][gen];
+	if (pokemonName === "Aegislash-Shield" || pokemonName === "Aegislash-Both") pokemonName = "Aegislash";
 	return "https://smogon.com/dex/" + generation + "/pokemon/" + pokemonName.toLowerCase() + "/";
 }
 
@@ -460,9 +605,16 @@ $(".set-selector").change(function () {
 	var pokemon = pokedex[pokemonName];
 	if (pokemon) {
 		var pokeObj = $(this).closest(".poke-info");
+		var isAutoTera =
+		(startsWith(pokemonName, "Ogerpon") && endsWith(pokemonName, "Tera")) ||
+		pokemonName === 'Terapagos-Stellar';
 		if (stickyMoves.getSelectedSide() === pokeObj.prop("id")) {
 			stickyMoves.clearStickyMove();
 		}
+		pokeObj.find(".teraToggle").prop("checked", isAutoTera);
+		pokeObj.find(".max").prop("checked", false);
+		stellarButtonsVisibility(pokeObj, 0);
+		pokeObj.find(".boostedStat").val("");
 		pokeObj.find(".analysis").attr("href", smogonAnalysis(pokemonName));
 		pokeObj.find(".type1").val(pokemon.types[0]);
 		pokeObj.find(".type2").val(pokemon.types[1]);
@@ -478,45 +630,92 @@ $(".set-selector").change(function () {
 		var moveObj;
 		var abilityObj = pokeObj.find(".ability");
 		var itemObj = pokeObj.find(".item");
-		var randset = $("#randoms").prop("checked") ? randdex[pokemonName] : undefined;
+		var randset;
+		if ($("#randoms").prop("checked")) {
+			if (gen >= 8) {
+				// The Gens 8 and 9 randdex contains information for multiple Random Battles formats for each Pokemon.
+				// Duraludon, for example, has data for Randoms, Doubles Randoms, and Baby Randoms.
+				// Therefore, the information for only the format chosen should be used.
+				if (setName.endsWith("-Gmax")) {
+					setName = setName.slice(0, -5);
+					randset = randdex[pokemonName + "-Gmax"][setName];
+					randset.isGmax = true;
+				} else {
+					randset = randdex[pokemonName][setName];
+				}
+			} else {
+				randset = randdex[pokemonName];
+			}
+		}
 		var regSets = pokemonName in setdex && setName in setdex[pokemonName];
 
 		if (randset) {
-			var listItems = randdex[pokemonName].items ? randdex[pokemonName].items : [];
-			var listAbilities = randdex[pokemonName].abilities ? randdex[pokemonName].abilities : [];
+			var listItems = randset.items ? randset.items : [];
+			var listAbilities = randset.abilities ? randset.abilities : [];
 			if (gen >= 3) $(this).closest('.poke-info').find(".ability-pool").show();
 			$(this).closest('.poke-info').find(".extraSetAbilities").text(listAbilities.join(', '));
 			if (gen >= 2) $(this).closest('.poke-info').find(".item-pool").show();
 			$(this).closest('.poke-info').find(".extraSetItems").text(listItems.join(', '));
+			if (!(gen === 8 && setName === 'BDSP Randoms') && gen !== 1) {
+				$(this).closest('.poke-info').find(".role-pool").show();
+				if (gen >= 9) $(this).closest('.poke-info').find(".tera-type-pool").show();
+			} else {
+				$(this).closest('.poke-info').find(".role-pool").hide();
+			}
+			var listRoles = randset.roles ? Object.keys(randset.roles) : [];
+			$(this).closest('.poke-info').find(".extraSetRoles").text(listRoles.join(', '));
+			var listTeraTypes = [];
+			if (randset.roles && gen >= 9) {
+				for (var roleName in randset.roles) {
+					var role = randset.roles[roleName];
+					for (var q = 0; q < role.teraTypes.length; q++) {
+						if (listTeraTypes.indexOf(role.teraTypes[q]) === -1) {
+							listTeraTypes.push(role.teraTypes[q]);
+						}
+					}
+				}
+			}
+			pokeObj.find(".teraType").val(listTeraTypes[0] || getForcedTeraType(pokemonName) || pokemon.types[0]);
+			$(this).closest('.poke-info').find(".extraSetTeraTypes").text(listTeraTypes.join(', '));
 		} else {
 			$(this).closest('.poke-info').find(".ability-pool").hide();
 			$(this).closest('.poke-info').find(".item-pool").hide();
+			$(this).closest('.poke-info').find(".role-pool").hide();
+			$(this).closest('.poke-info').find(".tera-type-pool").hide();
 		}
 		if (regSets || randset) {
 			var set = regSets ? correctHiddenPower(setdex[pokemonName][setName]) : randset;
-			if (gen === 4) {
-				pokeObj.find(".level").val($('input[name=level]:checked').val());
-			} else {
-				pokeObj.find(".level").val(set.level);
+			if (regSets) {
+				pokeObj.find(".teraType").val(set.teraType || getForcedTeraType(pokemonName) || pokemon.types[0]);
 			}
-			pokeObj.find(".hp .ivs").val((set.ivs && set.ivs.hp !== undefined) ? set.ivs.hp : 31);
-			pokeObj.find(".hp .evs").val((set.evs && set.evs.hp !== undefined) ? set.evs.hp : 0);
-			pokeObj.find(".hp .dvs").val((set.dvs && set.dvs.hp !== undefined) ? set.dvs.hp : 15);
+			pokeObj.find(".gmaxToggle").prop("checked", pokemon.canGigantamax && set.isGmax || false);
+			if (isBattleFactory()) {
+				pokeObj.find(".level").val($("input[name=level]:checked").val());
+			} else {
+				pokeObj.find(".level").val(set.level === undefined ? 100 : set.level);
+			}
+			var evsDefault = gen < 3 ? 252 : ($("#randoms").prop("checked") ? 84 : 0);
 			for (i = 0; i < LEGACY_STATS[gen].length; i++) {
+				var stat = $("#randoms").prop("checked") ? legacyStatToStat(LEGACY_STATS[gen][i]) : LEGACY_STATS[gen][i];
 				pokeObj.find("." + LEGACY_STATS[gen][i] + " .evs").val(
-					(set.evs && set.evs[LEGACY_STATS[gen][i]] !== undefined) ?
-						set.evs[LEGACY_STATS[gen][i]] : ($("#randoms").prop("checked") ? 84 : 0));
-				if (gen === 4) {
-//				   pokeObj.find("." + LEGACY_STATS[gen][i] + " .ivs").val(
-//                  (set.ivs && set.ivs[LEGACY_STATS[gen][i]] !== undefined) ? set.ivs[LEGACY_STATS[gen][i]] : $('input[name=round]:checked').val());
-						$("#ivL"+$('input[name=round]:checked').val()).prop("checked", true).change();
-						$("#ivR"+$('input[name=round]:checked').val()).prop("checked", true).change();
-            } else {
-            	pokeObj.find("." + LEGACY_STATS[gen][i] + " .ivs").val(
-               	(set.ivs && set.ivs[LEGACY_STATS[gen][i]] !== undefined) ? set.ivs[LEGACY_STATS[gen][i]] : 31);
-            }
+					(set.evs && set.evs[stat] !== undefined) ? set.evs[stat] : evsDefault);
+				if ($("#champions").prop("checked") && !set.sps) {
+					var sps = set.evs && set.evs[stat] !== undefined ? set.evs[stat] : 0;
+					if (sps === 4) sps = 1;
+					else sps = Math.ceil(sps / 8);
+					pokeObj.find("." + LEGACY_STATS[gen][i] + " .sps").val(sps);
+				}
+				pokeObj.find("." + LEGACY_STATS[gen][i] + " .ivs").val(
+					(set.ivs && set.ivs[stat] !== undefined) ? set.ivs[stat] : 31);
 				pokeObj.find("." + LEGACY_STATS[gen][i] + " .dvs").val(
-					(set.dvs && set.dvs[LEGACY_STATS[gen][i]] !== undefined) ? set.dvs[LEGACY_STATS[gen][i]] : 15);
+					(set.dvs && set.dvs[stat] !== undefined) ? set.dvs[stat] : 15);
+				if (set.sps) {
+					pokeObj.find("." + LEGACY_STATS[gen][i] + " .sps").val(set.sps[stat] !== undefined ? set.sps[stat] : 0);
+				}
+			}
+			if (isBattleFactory()) {
+				// Factory IVs depend on the round rather than on the set
+				$("input[name=round]:checked").change();
 			}
 			setSelectValueIfValid(pokeObj.find(".nature"), set.nature, "Hardy");
 			var abilityFallback = (typeof pokemon.abilities !== "undefined") ? pokemon.abilities[0] : "";
@@ -527,7 +726,21 @@ $(".set-selector").change(function () {
 				setSelectValueIfValid(abilityObj, set.ability, abilityFallback);
 				setSelectValueIfValid(itemObj, set.item, "");
 			}
-			var moves = randset ? selectMovesFromRandomOptions(randset.moves) : set.moves;
+			var setMoves = set.moves;
+			if (randset) {
+				if ((gen === 8 && setName === 'BDSP Randoms') || gen === 1) {
+					setMoves = randset.moves;
+				} else {
+					setMoves = [];
+					for (var role in randset.roles) {
+						for (var q = 0; q < randset.roles[role].moves.length; q++) {
+							var moveName = randset.roles[role].moves[q];
+							if (setMoves.indexOf(moveName) === -1) setMoves.push(moveName);
+						}
+					}
+				}
+			}
+			var moves = selectMovesFromRandomOptions(setMoves);
 			for (i = 0; i < 4; i++) {
 				moveObj = pokeObj.find(".move" + (i + 1) + " select.move-selector");
 				moveObj.attr('data-prev', moveObj.val());
@@ -536,21 +749,29 @@ $(".set-selector").change(function () {
 			}
 			if (randset) {
 				$(this).closest('.poke-info').find(".move-pool").show();
-				$(this).closest('.poke-info').find(".extraSetMoves").html(formatMovePool(randset.moves));
+				$(this).closest('.poke-info').find(".extraSetMoves").html(formatMovePool(setMoves));
 			}
 		} else {
-			pokeObj.find(".level").val(100);
-			pokeObj.find(".hp .evs").val(0);
+			pokeObj.find(".teraType").val(getForcedTeraType(pokemonName) || pokemon.types[0]);
+			pokeObj.find(".gmaxToggle").prop("checked", false);
+			pokeObj.find(".level").val(defaultLevel);
+			pokeObj.find(".hp .sps").val(0);
+			pokeObj.find(".hp .evs").val(gen > 2 ? 0 : 252);
 			pokeObj.find(".hp .ivs").val(31);
 			pokeObj.find(".hp .dvs").val(15);
 			for (i = 0; i < LEGACY_STATS[gen].length; i++) {
-				pokeObj.find("." + LEGACY_STATS[gen][i] + " .evs").val(0);
+				pokeObj.find("." + LEGACY_STATS[gen][i] + " .sps").val(0);
+				pokeObj.find("." + LEGACY_STATS[gen][i] + " .evs").val(gen > 2 ? 0 : 252);
 				pokeObj.find("." + LEGACY_STATS[gen][i] + " .ivs").val(31);
 				pokeObj.find("." + LEGACY_STATS[gen][i] + " .dvs").val(15);
 			}
 			pokeObj.find(".nature").val("Hardy");
-			setSelectValueIfValid(abilityObj, pokemon.ab, "");
-			itemObj.val("");
+			setSelectValueIfValid(abilityObj, pokemon.abilities && pokemon.abilities[0], "");
+			if (startsWith(pokemonName, "Ogerpon-") && !startsWith(pokemonName, "Ogerpon-Teal")) {
+				itemObj.val(pokemonName.split("-")[1] + " Mask");
+			} else {
+				itemObj.val("");
+			}
 			for (i = 0; i < 4; i++) {
 				moveObj = pokeObj.find(".move" + (i + 1) + " select.move-selector");
 				moveObj.attr('data-prev', moveObj.val());
@@ -561,6 +782,7 @@ $(".set-selector").change(function () {
 				$(this).closest('.poke-info').find(".move-pool").hide();
 			}
 		}
+		totalEVs(pokeObj);
 		if (typeof getSelectedTiers === "function") { // doesn't exist when in 1vs1 mode
 			var format = getSelectedTiers()[0];
 			var is50lvl = startsWith(format, "VGC") || startsWith(format, "Battle Spot");
@@ -582,14 +804,29 @@ $(".set-selector").change(function () {
 		} else {
 			formeObj.hide();
 		}
-		calcHP(pokeObj);
+		if (gen === 8 && pokemon.canGigantamax) {
+			pokeObj.find(".gmaxToggle").parent().show();
+		} else {
+			pokeObj.find(".gmaxToggle").parent().hide();
+		}
 		calcStats(pokeObj);
+		var total = pokeObj.find(".hp").find(".total").text();
+		pokeObj.find(".max-hp").text(total);
+		pokeObj.find(".max-hp").attr("data-prev", total);
+		pokeObj.find(".current-hp").val(total);
+		pokeObj.find(".current-hp").attr("data-set", true);
+		calcHP(pokeObj);
+		genderSelector(
+			gen,
+			pokemon.gender,
+			pokeObj,
+			(regSets || randset) && set.gender ? set.gender : undefined
+		);
+		$(".ability").each(function () {
+			if (checkRivalry($(this).val())) return; // stop after any Rivalry is found, no need to look further
+		});
 		abilityObj.change();
 		itemObj.change();
-		if (pokemon.gender === "N") {
-			pokeObj.find(".gender").parent().hide();
-			pokeObj.find(".gender").val("");
-		} else pokeObj.find(".gender").parent().show();
 	}
 });
 
@@ -638,9 +875,84 @@ function showFormes(formeObj, pokemonName, pokemon, baseFormeName) {
 	formeObj.show();
 }
 
+function stellarButtonsVisibility(pokeObj, vis) {
+	var fullSetName = pokeObj.find("input.set-selector").val();
+	var pokemonName = fullSetName.substring(0, fullSetName.indexOf(" ("));
+	var moveObjs = [
+		pokeObj.find(".move1"),
+		pokeObj.find(".move2"),
+		pokeObj.find(".move3"),
+		pokeObj.find(".move4")
+	];
+	if (vis && !startsWith(pokemonName, 'Terapagos')) {
+		for (var i = 0; i < moveObjs.length; i++) {
+			var moveObj = moveObjs[i];
+			moveObj.find(".move-stellar").prop("checked", true);
+			moveObj.find(".stellar-btn").show();
+		}
+		return;
+	}
+	for (var i = 0; i < moveObjs.length; i++) {
+		var moveObj = moveObjs[i];
+		moveObj.find(".move-stellar").prop("checked", false);
+		moveObj.find(".stellar-btn").hide();
+	}
+}
+
 function setSelectValueIfValid(select, value, fallback) {
 	select.val(!value ? fallback : select.children("option[value='" + value + "']").length ? value : fallback);
 }
+
+$(".teraToggle").change(function () {
+	var pokeObj = $(this).closest(".poke-info");
+	stellarButtonsVisibility(pokeObj, pokeObj.find(".teraType").val() === "Stellar" && this.checked);
+	var forme = $(this).parent().siblings().find(".forme");
+	var curForme = forme.val();
+	if (forme.is(":hidden")) return;
+	var container = $(this).closest(".info-group").siblings();
+	// Ogerpon and Terapagos mechs
+	if (startsWith(curForme, "Ogerpon")) {
+		if (
+			curForme !== "Ogerpon" && !endsWith(curForme, "Tera") &&
+			container.find(".item").val() !== curForme.split("-")[1] + " Mask"
+		) return;
+		if (this.checked) {
+			var newForme = curForme === "Ogerpon" ? "Ogerpon-Teal-Tera" : curForme + "-Tera";
+			forme.val(newForme);
+			container.find(".ability").val("Embody Aspect (" + newForme.split("-")[1] + ")");
+			return;
+		}
+		if (!endsWith(curForme, "Tera")) return;
+		var newForme = curForme === "Ogerpon-Teal-Tera" ? "Ogerpon" : curForme.slice(0, -5);
+		forme.val(newForme);
+		container.find(".ability").val(pokedex[newForme].abilities[0]);
+	} else if (startsWith(curForme, "Terapagos")) {
+		if (this.checked) {
+			var newForme = "Terapagos-Stellar";
+
+			forme.val(newForme);
+			container.find(".ability").val(pokedex[newForme].abilities[0]);
+
+			for (var property in pokedex[newForme].bs) {
+				var baseStat = container.find("." + property).find(".base");
+				baseStat.val(pokedex[newForme].bs[property]);
+				baseStat.keyup();
+			}
+			return;
+		}
+
+		if (!endsWith(curForme, "Stellar")) return;
+		var newForme = "Terapagos-Terastal";
+
+		forme.val(newForme);
+		container.find(".ability").val(pokedex[newForme].abilities[0]);
+		for (var property in pokedex[newForme].bs) {
+			var baseStat = container.find("." + property).find(".base");
+			baseStat.val(pokedex[newForme].bs[property]);
+			baseStat.keyup();
+		}
+	}
+});
 
 $(".forme").change(function () {
 	var altForme = pokedex[$(this).val()],
@@ -651,18 +963,31 @@ $(".forme").change(function () {
 
 	$(this).parent().siblings().find(".type1").val(altForme.types[0]);
 	$(this).parent().siblings().find(".type2").val(altForme.types[1] ? altForme.types[1] : "");
-	for (var i = 0; i < LEGACY_STATS[8].length; i++) {
-		var baseStat = container.find("." + LEGACY_STATS[8][i]).find(".base");
-		baseStat.val(altForme.bs[LEGACY_STATS[8][i]]);
+	genderSelector(gen, altForme.gender, container.parent(), container.parent().find(".gender").val());
+	$(this).parent().siblings().find(".analysis").attr("href", smogonAnalysis($(this).val()));
+	for (var i = 0; i < LEGACY_STATS[9].length; i++) {
+		var baseStat = container.find("." + LEGACY_STATS[9][i]).find(".base");
+		baseStat.val(altForme.bs[LEGACY_STATS[9][i]]);
 		baseStat.keyup();
+	}
+	if (
+		(startsWith($(this).val(), "Ogerpon") && endsWith($(this).val(), "Tera")) || $(this).val() === "Terapagos-Stellar"
+	) {
+		$(this).parent().siblings().find(".teraToggle").prop("checked", true);
 	}
 	var isRandoms = $("#randoms").prop("checked");
 	var pokemonSets = isRandoms ? randdex[pokemonName] : setdex[pokemonName];
-	var chosenSet = pokemonSets && pokemonSets[setName];
+	var chosenSet = isRandoms && gen < 8 ? pokemonSets : pokemonSets && pokemonSets[setName];
 	var greninjaSet = $(this).val().indexOf("Greninja") !== -1;
 	var isAltForme = $(this).val() !== pokemonName;
-	if (isAltForme && abilities.indexOf(altForme.ab) !== -1 && !greninjaSet) {
-		container.find(".ability").val(altForme.ab);
+	if (isAltForme && abilities.indexOf(altForme.abilities[0]) !== -1 && !greninjaSet) {
+		container.find(".ability").val(altForme.abilities[0]);
+	} else if (!isAltForme && abilities.indexOf(altForme.abilities[0]) !== -1 && !greninjaSet) {
+		if (chosenSet && (chosenSet.ability || chosenSet.abilities[0])) {
+			container.find(".ability").val(isRandoms ? chosenSet.abilities[0] : chosenSet.ability);
+		} else {
+			container.find(".ability").val(altForme.abilities[0]);
+		}
 	} else if (greninjaSet) {
 		$(this).parent().find(".ability");
 	} else if (chosenSet) {
@@ -672,10 +997,13 @@ $(".forme").change(function () {
 			container.find(".ability").val(chosenSet.abilities[0]);
 		}
 	}
+	var forcedTeraType = getForcedTeraType($(this).val());
+	if (forcedTeraType) {
+		$(this).parent().siblings().find(".teraType").val(forcedTeraType);
+	}
 	container.find(".ability").keyup();
-
-	if ($(this).val().indexOf("-Mega") !== -1 && $(this).val() !== "Rayquaza-Mega") {
-		container.find(".item").val("").keyup();
+	if (startsWith($(this).val(), "Ogerpon-") && !startsWith($(this).val(), "Ogerpon-Teal")) {
+		container.find(".item").val($(this).val().split("-")[1] + " Mask").keyup();
 	} else {
 		container.find(".item").prop("disabled", false);
 	}
@@ -683,14 +1011,15 @@ $(".forme").change(function () {
 
 function correctHiddenPower(pokemon) {
 	// After Gen 7 bottlecaps means you can have a HP without perfect IVs
-	if (gen >= 7 && pokemon.level >= 100) return pokemon;
+	// Level 100 is elided from sets so if its undefined its level 100
+	if (gen >= 7 && (!pokemon.level || pokemon.level >= 100)) return pokemon;
 
 	// Convert the legacy stats table to a useful one, and also figure out if all are maxed
 	var ivs = {};
 	var maxed = true;
-	for (var i = 0; i <= LEGACY_STATS[8].length; i++) {
-		var s = LEGACY_STATS[8][i];
-		var iv = ivs[legacyStatToStat(s)] = (pokemon.ivs && pokemon.ivs[s]) || 31;
+	for (var i = 0; i <= LEGACY_STATS[9].length; i++) {
+		var s = LEGACY_STATS[9][i];
+		var iv = ivs[legacyStatToStat(s)] = (pokemon.ivs && typeof pokemon.ivs[s] !== "undefined") ? pokemon.ivs[s] : 31;
 		if (iv !== 31) maxed = false;
 	}
 
@@ -698,30 +1027,33 @@ function correctHiddenPower(pokemon) {
 	for (var i = 0; i < pokemon.moves.length; i++) {
 		var m = pokemon.moves[i].match(HIDDEN_POWER_REGEX);
 		if (!m) continue;
+		// The Hidden Power type matches the IVs provided so we don't need to do anything else
+		if (expected.type === m[1]) {
+			continue;
+		}
 		// The Pokemon has Hidden Power and is not maxed but the types don't match we don't
 		// want to attempt to reconcile the user's IVs so instead just correct the HP type
-		if (!maxed && expected.type !== m[1]) {
+		if (!maxed) {
 			pokemon.moves[i] = "Hidden Power " + expected.type;
-		} else {
-			// Otherwise, use the default preset hidden power IVs that PS would use
-			var hpIVs = calc.Stats.getHiddenPowerIVs(GENERATION, m[1]);
-			if (!hpIVs) continue; // some impossible type was specified, ignore
-
-			pokemon.ivs = pokemon.ivs || {hp: 31, at: 31, df: 31, sa: 31, sd: 31, sp: 31};
-			pokemon.dvs = pokemon.dvs || {hp: 15, at: 15, df: 15, sa: 15, sd: 15, sp: 15};
-			for (var stat in hpIVs) {
-				pokemon.ivs[calc.Stats.shortForm(stat)] = hpIVs[stat];
-				pokemon.dvs[calc.Stats.shortForm(stat)] = calc.Stats.IVToDV(hpIVs[stat]);
-			}
-			if (gen < 3) {
-				pokemon.dvs.hp = calc.Stats.getHPDV({
-					atk: pokemon.ivs.at,
-					def: pokemon.ivs.df,
-					spe: pokemon.ivs.sp,
-					spc: pokemon.ivs.sa
-				});
-				pokemon.ivs.hp = calc.Stats.DVToIV(pokemon.dvs.hp);
-			}
+			continue;
+		}
+		// Otherwise, use the default preset hidden power IVs that PS would use
+		var hpIVs = calc.Stats.getHiddenPowerIVs(GENERATION, m[1]);
+		if (!hpIVs) continue; // some impossible type was specified, ignore
+		pokemon.ivs = pokemon.ivs || {hp: 31, at: 31, df: 31, sa: 31, sd: 31, sp: 31};
+		pokemon.dvs = pokemon.dvs || {hp: 15, at: 15, df: 15, sa: 15, sd: 15, sp: 15};
+		for (var stat in hpIVs) {
+			pokemon.ivs[calc.Stats.shortForm(stat)] = hpIVs[stat];
+			pokemon.dvs[calc.Stats.shortForm(stat)] = calc.Stats.IVToDV(hpIVs[stat]);
+		}
+		if (gen < 3) {
+			pokemon.dvs.hp = calc.Stats.getHPDV({
+				atk: pokemon.ivs.at || 31,
+				def: pokemon.ivs.df || 31,
+				spe: pokemon.ivs.sp || 31,
+				spc: pokemon.ivs.sa || 31
+			});
+			pokemon.ivs.hp = calc.Stats.DVToIV(pokemon.dvs.hp);
 		}
 	}
 	return pokemon;
@@ -732,7 +1064,8 @@ function createPokemon(pokeInfo) {
 		var name = pokeInfo.substring(0, pokeInfo.indexOf(" ("));
 		var setName = pokeInfo.substring(pokeInfo.indexOf("(") + 1, pokeInfo.lastIndexOf(")"));
 		var isRandoms = $("#randoms").prop("checked");
-		var set = isRandoms ? randdex[name] : setdex[name][setName];
+		var isChampions = $("#champions").prop("checked");
+		var set = isRandoms ? setName.endswith("-Gmax") ? randdex[name + "-Gmax"] : randdex[name] : setdex[name][setName];
 
 		var ivs = {};
 		var evs = {};
@@ -741,12 +1074,35 @@ function createPokemon(pokeInfo) {
 			var stat = legacyStatToStat(legacyStat);
 
 			ivs[stat] = (gen >= 3 && set.ivs && typeof set.ivs[legacyStat] !== "undefined") ? set.ivs[legacyStat] : 31;
-			evs[stat] = (set.evs && typeof set.evs[legacyStat] !== "undefined") ? set.evs[legacyStat] : 0;
+			var sps = set.sps;
+			if (isChampions) {
+				var sps = 0;
+				if (set.sps) {
+					sps = set.sps[legacyStat] || 0;
+				} else {
+					sps = set.evs && typeof set.evs[legacyStat] !== "undefined" ? set.evs[legacyStat] : 0;
+					if (sps === 4) sps = 1;
+					else sps = Math.ceil(sps / 8);
+				}
+				evs[stat] = sps;
+			} else {
+				evs[stat] = (set.evs && typeof set.evs[legacyStat] !== "undefined") ? set.evs[legacyStat] : 0;
+			}
+		}
+		var moveNames = set.moves;
+		if (isRandoms && (gen !== 8 && gen !== 1)) {
+			moveNames = [];
+			for (var role in set.roles) {
+				for (var q = 0; q < set.roles[role].moves.length; q++) {
+					var moveName = set.roles[role].moves[q];
+					if (moveNames.indexOf(moveName) === -1) moveNames.push(moveName);
+				}
+			}
 		}
 
 		var pokemonMoves = [];
 		for (var i = 0; i < 4; i++) {
-			var moveName = set.moves[i];
+			var moveName = moveNames[i];
 			pokemonMoves.push(new calc.Move(gen, moves[moveName] ? moveName : "(No Move)", {ability: ability, item: item}));
 		}
 
@@ -760,7 +1116,8 @@ function createPokemon(pokeInfo) {
 			level: set.level,
 			ability: set.ability,
 			abilityOn: true,
-			item: set.item && typeof set.item !== "undefined" && (set.item === "Eviolite" || set.item.indexOf("ite") < 0) ? set.item : "",
+			item: set.item && typeof set.item !== "undefined" && (set.item === "Eviolite" || set.item === "White Herb" || set.item.indexOf("ite") < 0) ? set.item : "",
+			gender: set.gender,
 			nature: set.nature,
 			ivs: ivs,
 			evs: evs,
@@ -784,40 +1141,60 @@ function createPokemon(pokeInfo) {
 		for (var i = 0; i < LEGACY_STATS[gen].length; i++) {
 			var stat = legacyStatToStat(LEGACY_STATS[gen][i]);
 			baseStats[stat === 'spc' ? 'spa' : stat] = ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .base").val();
-			ivs[stat] = gen > 2 ? ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .ivs").val() : ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .dvs").val() * 2 + 1;
-			evs[stat] = ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .evs").val();
+			ivs[stat] =
+				gen == 0 ? 31 : gen > 2 ? ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .ivs").val() : ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .dvs").val() * 2 + 1;
+			evs[stat] = gen === 0 ? ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .sps").val() : ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .evs").val();
 			boosts[stat] = ~~pokeInfo.find("." + LEGACY_STATS[gen][i] + " .boost").val();
 		}
 		if (gen === 1) baseStats.spd = baseStats.spa;
 
 		var ability = pokeInfo.find(".ability").val();
 		var item = pokeInfo.find(".item").val();
+		var gender = pokeInfo.find(".gender").val();
 		var isDynamaxed = pokeInfo.find(".max").prop("checked");
+		var overrideMove;
+		if (isDynamaxed && pokeInfo.find(".gmaxToggle").prop("checked")) {
+			isDynamaxed = 'gmax';
+			overrideMove = species.canGigantamax;
+		}
+		var teraType = pokeInfo.find(".teraToggle").is(":checked") ? pokeInfo.find(".teraType").val() : undefined;
+		var opts = {
+			ability: ability,
+			item: item,
+			gender: gender,
+			isDynamaxed: isDynamaxed,
+			teraType: teraType,
+			overrideMove: overrideMove,
+		};
 		pokeInfo.isDynamaxed = isDynamaxed;
 		calcHP(pokeInfo);
 		var curHP = ~~pokeInfo.find(".current-hp").val();
 		// FIXME the Pokemon constructor expects non-dynamaxed HP
-		if (isDynamaxed) curHP = Math.floor(curHP / 2);
+		if (pokeInfo.isDynamaxed) curHP = Math.floor(curHP / 2);
 		var types = [pokeInfo.find(".type1").val(), pokeInfo.find(".type2").val()];
 		return new calc.Pokemon(gen, name, {
 			level: ~~pokeInfo.find(".level").val(),
 			ability: ability,
 			abilityOn: pokeInfo.find(".abilityToggle").is(":checked"),
 			item: item,
-			gender: pokeInfo.find(".gender").is(":visible") ? getGender(pokeInfo.find(".gender").val()) : "N",
+			gender: gender,
 			nature: pokeInfo.find(".nature").val(),
 			ivs: ivs,
 			evs: evs,
+			alliesFainted: parseInt(pokeInfo.find(".alliesFainted").val()),
+			boostedStat: pokeInfo.find(".boostedStat").val() || undefined,
+			teraType: teraType,
 			isDynamaxed: isDynamaxed,
+			overrideMove: overrideMove,
 			boosts: boosts,
 			curHP: curHP,
 			status: CALC_STATUS[pokeInfo.find(".status").val()],
-			toxicCounter: status === 'Badly Poisoned' ? ~~pokeInfo.find(".toxic-counter").val() : 0,
+			toxicCounter: pokeInfo.find(".status").val() === 'Badly Poisoned' ? ~~pokeInfo.find(".toxic-counter").val() : 0,
 			moves: [
-				getMoveDetails(pokeInfo.find(".move1"), name, ability, item, isDynamaxed),
-				getMoveDetails(pokeInfo.find(".move2"), name, ability, item, isDynamaxed),
-				getMoveDetails(pokeInfo.find(".move3"), name, ability, item, isDynamaxed),
-				getMoveDetails(pokeInfo.find(".move4"), name, ability, item, isDynamaxed)
+				getMoveDetails(pokeInfo.find(".move1"), opts),
+				getMoveDetails(pokeInfo.find(".move2"), opts),
+				getMoveDetails(pokeInfo.find(".move3"), opts),
+				getMoveDetails(pokeInfo.find(".move4"), opts),
 			],
 			overrides: {
 				baseStats: baseStats,
@@ -833,37 +1210,72 @@ function getGender(gender) {
 	return 'F';
 }
 
-function getMoveDetails(moveInfo, species, ability, item, useMax) {
+function genderSelector(gen, speciesGender, pokeObj, setGender) {
+	if (gen === 1) {
+		pokeObj.find(".gender").val("");
+		pokeObj.find(".gender").parent().hide();
+		return;
+	}
+	pokeObj.find(".gender").parent().show();
+	pokeObj.find(".gender").val(setGender || speciesGender || "");
+}
+
+function checkRivalry(ability) {
+	if (ability === "Rivalry") {
+		$(".gender").each(function () {
+			if ($(this).val() === "") $(this).val("M");
+		});
+		return true;
+	}
+}
+
+function getMoveDetails(moveInfo, opts) {
 	var moveName = moveInfo.find("select.move-selector").val();
 	var isZMove = gen > 6 && moveInfo.find("input.move-z").prop("checked");
 	var isCrit = moveInfo.find(".move-crit").prop("checked");
+	var isStellarFirstUse = moveInfo.find(".move-stellar").prop("checked");
 	var hits = +moveInfo.find(".move-hits").val();
-	var timesUsed = +moveInfo.find(".stat-drops").val();
+	var timesUsed = +moveInfo.find(".move-times").val();
 	var timesUsedWithMetronome = moveInfo.find(".metronome").is(':visible') ? +moveInfo.find(".metronome").val() : 1;
 	var overrides = {
 		basePower: +moveInfo.find(".move-bp").val(),
 		type: moveInfo.find(".move-type").val()
 	};
+	if (moveName === 'Tera Blast') {
+		// custom logic for stellar type tera blast
+		var isStellar = opts.teraType === 'Stellar';
+		var statDrops = moveInfo.find('.move-times');
+		var dropsStats = statDrops.is(':visible');
+		if (isStellar !== dropsStats) {
+			// update stat drop dropdown here
+			if (isStellar) statDrops.show(); else statDrops.hide();
+		}
+		if (isStellar) overrides.self = {boosts: {atk: -1, spa: -1}};
+	}
 	if (gen >= 4) overrides.category = moveInfo.find(".move-cat").val();
 	return new calc.Move(gen, moveName, {
-		ability: ability, item: item, useZ: isZMove, species: species, isCrit: isCrit, hits: hits,
-		timesUsed: timesUsed, timesUsedWithMetronome: timesUsedWithMetronome, overrides: overrides, useMax: useMax
+		ability: opts.ability, item: opts.item, useZ: isZMove, useMax: opts.isDynamaxed, overrideMove: opts.overrideMove,
+		isCrit: isCrit, hits: hits, timesUsed: timesUsed, timesUsedWithMetronome: timesUsedWithMetronome,
+		isStellarFirstUse: isStellarFirstUse, overrides: overrides
 	});
 }
 
 function createField() {
 	var gameType = $("input:radio[name='format']:checked").val();
-	var isMagicRoom = $("#magicroom").prop("checked");
-	var isWonderRoom = $("#wonderroom").prop("checked");
+	var terrain = $("input:radio[name='terrain']:checked").val();
+	var weather = $("input:radio[name='weather']:checked").val();
+	var isBeadsOfRuin = $("#beads").prop("checked");
+	var isTabletsOfRuin = $("#tablets").prop("checked");
+	var isSwordOfRuin = $("#sword").prop("checked");
+	var isVesselOfRuin = $("#vessel").prop("checked");
+	var isMagicRoom = $("#magicRoom").prop("checked");
+	var isWonderRoom = $("#wonderRoom").prop("checked");
 	var isGravity = $("#gravity").prop("checked");
 	var isSR = [$("#srL").prop("checked"), $("#srR").prop("checked")];
-	var weather;
 	var spikes;
 	if (gen === 2) {
 		spikes = [$("#gscSpikesL").prop("checked") ? 1 : 0, $("#gscSpikesR").prop("checked") ? 1 : 0];
-		weather = $("input:radio[name='gscWeather']:checked").val();
 	} else {
-		weather = $("input:radio[name='weather']:checked").val();
 		spikes = [~~$("input:radio[name='spikesL']:checked").val(), ~~$("input:radio[name='spikesR']:checked").val()];
 	}
 	var steelsurge = [$("#steelsurgeL").prop("checked"), $("#steelsurgeR").prop("checked")];
@@ -871,14 +1283,20 @@ function createField() {
 	var wildfire = [$("#wildfireL").prop("checked"), $("#wildfireR").prop("checked")];
 	var cannonade = [$("#cannonadeL").prop("checked"), $("#cannonadeR").prop("checked")];
 	var volcalith = [$("#volcalithL").prop("checked"), $("#volcalithR").prop("checked")];
-	var terrain = ($("input:checkbox[name='terrain']:checked").val()) ? $("input:checkbox[name='terrain']:checked").val() : "";
 	var isReflect = [$("#reflectL").prop("checked"), $("#reflectR").prop("checked")];
 	var isLightScreen = [$("#lightScreenL").prop("checked"), $("#lightScreenR").prop("checked")];
 	var isProtected = [$("#protectL").prop("checked"), $("#protectR").prop("checked")];
 	var isSeeded = [$("#leechSeedL").prop("checked"), $("#leechSeedR").prop("checked")];
+	var isNightmared = [$("#nightmareL").prop("checked"), $("#nightmareR").prop("checked")];
+	var isSaltCured = [$("#saltCureL").prop("checked"), $("#saltCureR").prop("checked")];
 	var isForesight = [$("#foresightL").prop("checked"), $("#foresightR").prop("checked")];
+	var isCharge = [$("#chargeL").prop("checked"), $("#chargeR").prop("checked")];
+	var isFireBoost = [$("#fireBoostL").prop("checked"), $("#fireBoostR").prop("checked")];
 	var isHelpingHand = [$("#helpingHandL").prop("checked"), $("#helpingHandR").prop("checked")];
 	var isTailwind = [$("#tailwindL").prop("checked"), $("#tailwindR").prop("checked")];
+	var isFlowerGift = [$("#flowerGiftL").prop("checked"), $("#flowerGiftR").prop("checked")];
+	var isPowerTrick = [$("#powerTrickL").prop("checked"), $("#powerTrickR").prop("checked")];
+	var isSteelySpirit = [$("#steelySpiritL").prop("checked"), $("#steelySpiritR").prop("checked")];
 	var isFriendGuard = [$("#friendGuardL").prop("checked"), $("#friendGuardR").prop("checked")];
 	var isAuroraVeil = [$("#auroraVeilL").prop("checked"), $("#auroraVeilR").prop("checked")];
 	var isBattery = [$("#batteryL").prop("checked"), $("#batteryR").prop("checked")];
@@ -888,17 +1306,47 @@ function createField() {
 
 	var createSide = function (i) {
 		return new calc.Side({
-			spikes: spikes[i], isSR: isSR[i], steelsurge: steelsurge[i],
-			vinelash: vinelash[i], wildfire: wildfire[i], cannonade: cannonade[i], volcalith: volcalith[i],
-			isReflect: isReflect[i], isLightScreen: isLightScreen[i],
-			isProtected: isProtected[i], isSeeded: isSeeded[i], isForesight: isForesight[i],
-			isTailwind: isTailwind[i], isHelpingHand: isHelpingHand[i], isFriendGuard: isFriendGuard[i],
-			isAuroraVeil: isAuroraVeil[i], isBattery: isBattery[i], isPowerSpot: isPowerSpot[i], isSwitching: isSwitchingOut[i] ? 'out' : undefined
+			spikes: spikes[i],
+			isSR: isSR[i],
+			steelsurge: steelsurge[i],
+			vinelash: vinelash[i],
+			wildfire: wildfire[i],
+			cannonade: cannonade[i],
+			volcalith: volcalith[i],
+			isReflect: isReflect[i],
+			isLightScreen: isLightScreen[i],
+			isProtected: isProtected[i],
+			isSeeded: isSeeded[i],
+			isNightmared: isNightmared[i],
+			isSaltCured: isSaltCured[i],
+			isForesight: isForesight[i],
+			isCharge: isCharge[i],
+			isFireBoost: isFireBoost[i],
+			isTailwind: isTailwind[i],
+			isHelpingHand: isHelpingHand[i],
+			isFlowerGift: isFlowerGift[i],
+			isPowerTrick: isPowerTrick[i],
+			isSteelySpirit: isSteelySpirit[i],
+			isFriendGuard: isFriendGuard[i],
+			isAuroraVeil: isAuroraVeil[i],
+			isBattery: isBattery[i],
+			isPowerSpot: isPowerSpot[i],
+			isSwitching: isSwitchingOut[i] ? 'out' : undefined
 		});
 	};
 	return new calc.Field({
-		gameType: gameType, weather: weather, terrain: terrain, isMagicRoom: isMagicRoom, isWonderRoom: isWonderRoom, isGravity: isGravity,
-		attackerSide: createSide(0), defenderSide: createSide(1)
+		gameType: gameType,
+		terrain: terrain,
+		isBeadsOfRuin: isBeadsOfRuin,
+		isTabletsOfRuin: isTabletsOfRuin,
+		isSwordOfRuin: isSwordOfRuin,
+		isVesselOfRuin: isVesselOfRuin,
+		weather: weather,
+		isMagicRoom: isMagicRoom,
+		isWonderRoom: isWonderRoom,
+		isGravity: isGravity,
+		attackerSide: createSide(0),
+		defenderSide: createSide(1)
 	});
 }
 
@@ -921,17 +1369,34 @@ function calcHP(poke) {
 	$currentHP.attr('data-set', true);
 }
 
+function totalEVs(poke) {
+	var el = gen === 0 ? ".sps" : ".evs";
+	var totalEVs = 0;
+	for (var i = 0; i < LEGACY_STATS[gen].length; i++) {
+		var statName = LEGACY_STATS[gen][i];
+		var stat = poke.find("." + statName);
+		var evs = ~~stat.find(el).val();
+		totalEVs += evs;
+	}
+	poke.find(".total" + el.slice(1)).find(el).text(totalEVs);
+	return totalEVs;
+}
+
 function calcStat(poke, StatID) {
 	var stat = poke.find("." + StatID);
 	var base = ~~stat.find(".base").val();
 	var level = ~~poke.find(".level").val();
-	var nature, ivs, evs;
-	if (gen < 3) {
+	var evs = ~~stat.find(".evs").val();
+	var nature, ivs;
+	if (gen === 0) {
+		level = 50;
+		ivs = 31;
+		evs = ~~stat.find(".sps").val();
+		if (StatID !== "hp") nature = poke.find(".nature").val();
+	} else if (gen < 3) {
 		ivs = ~~stat.find(".dvs").val() * 2;
-		evs = 252;
 	} else {
 		ivs = ~~stat.find(".ivs").val();
-		evs = ~~stat.find(".evs").val();
 		if (StatID !== "hp") nature = poke.find(".nature").val();
 	}
 	// Shedinja still has 1 max HP during the effect even if its Dynamax Level is maxed (DaWoblefet)
@@ -951,11 +1416,12 @@ var GENERATION = {
 	'5': 5, 'bw': 5, 'bw2': 5, 'b2w2': 5,
 	'6': 6, 'xy': 6, 'oras': 6,
 	'7': 7, 'sm': 7, 'usm': 7, 'usum': 7,
-	'8': 8, 'ss': 8
+	'8': 8, 'ss': 8,
+	'9': 9, 'sv': 9
 };
 
 var SETDEX = [
-	{},
+	typeof SETDEX_CHAMPIONS === 'undefined' ? {} : SETDEX_CHAMPIONS,
 	typeof SETDEX_RBY === 'undefined' ? {} : SETDEX_RBY,
 	typeof SETDEX_GSC === 'undefined' ? {} : SETDEX_GSC,
 	typeof SETDEX_ADV === 'undefined' ? {} : SETDEX_ADV,
@@ -964,7 +1430,71 @@ var SETDEX = [
 	typeof SETDEX_XY === 'undefined' ? {} : SETDEX_XY,
 	typeof SETDEX_SM === 'undefined' ? {} : SETDEX_SM,
 	typeof SETDEX_SS === 'undefined' ? {} : SETDEX_SS,
+	typeof SETDEX_SV === 'undefined' ? {} : SETDEX_SV,
 ];
+
+/*
+ * Converts an object that has the hierarchy Format -> Pokemon -> Sets
+ * into one that has the hierarchy Pokemon -> Format -> Sets
+ * An example for Gen 9 Duraludon would be:
+ * {
+ *		Randoms: {
+ *			...
+ *			Duraludon: {...},
+ *			...
+ *		},
+ *		Doubles Randoms: {
+ *			...
+ *			Duraludon: {...},
+ *			...
+ *		},
+ *		Baby Randoms: {
+ *			...
+ *			Duraludon: {...},
+ *			...
+ *		}
+ * }
+ * getting converted into:
+ * {
+ *		...
+ *		Duraludon: {
+ *			Randoms: {...},
+ *			Doubles Randoms: {...},
+ *			Baby Randoms: {...}
+ *		}
+ *		...
+ * }
+ */
+function formatRandSets(gen) {
+	var combined = {};
+
+	for (var format in gen) {
+		var formatSets = gen[format];
+		for (var pokemon in formatSets) {
+			var sets = formatSets[pokemon];
+			if (!(pokemon in combined)) {
+				combined[pokemon] = {};
+			}
+			combined[pokemon][format] = sets;
+		}
+	}
+
+	return combined;
+}
+
+// Creates a single dictionary for Gen 8 & Gen 9 Random Battles formats
+var GEN8RANDSETS = formatRandSets({
+	"Randoms": typeof GEN8RANDOMBATTLE === 'undefined' ? {} : GEN8RANDOMBATTLE,
+	"Doubles Randoms": typeof GEN8RANDOMDOUBLESBATTLE === 'undefined' ? {} : GEN8RANDOMDOUBLESBATTLE,
+	"BDSP Randoms": typeof GEN8BDSPRANDOMBATTLE === 'undefined' ? {} : GEN8BDSPRANDOMBATTLE,
+});
+
+var GEN9RANDSETS = formatRandSets({
+	"Randoms": typeof GEN9RANDOMBATTLE === 'undefined' ? {} : GEN9RANDOMBATTLE,
+	"Doubles Randoms": typeof GEN9RANDOMDOUBLESBATTLE === 'undefined' ? {} : GEN9RANDOMDOUBLESBATTLE,
+	"Baby Randoms": typeof GEN9BABYRANDOMBATTLE === 'undefined' ? {} : GEN9BABYRANDOMBATTLE,
+});
+
 var RANDDEX = [
 	{},
 	typeof GEN1RANDOMBATTLE === 'undefined' ? {} : GEN1RANDOMBATTLE,
@@ -974,15 +1504,17 @@ var RANDDEX = [
 	typeof GEN5RANDOMBATTLE === 'undefined' ? {} : GEN5RANDOMBATTLE,
 	typeof GEN6RANDOMBATTLE === 'undefined' ? {} : GEN6RANDOMBATTLE,
 	typeof GEN7RANDOMBATTLE === 'undefined' ? {} : GEN7RANDOMBATTLE,
-	typeof GEN8RANDOMBATTLE === 'undefined' ? {} : GEN8RANDOMBATTLE,
+	GEN8RANDSETS,
+	GEN9RANDSETS,
 ];
 var gen, genWasChanged, notation, pokedex, setdex, randdex, typeChart, moves, abilities, items, calcHP, calcStat, GENERATION;
+
 $(".gen").change(function () {
 	/*eslint-disable */
-	gen = ~~$(this).val() || 8;
+	gen = ~~$(this).val() || 9;
 	GENERATION = calc.Generations.get(gen);
 	var params = new URLSearchParams(window.location.search);
-	if (gen === 8) {
+	if (gen === 9) {
 		params.delete('gen');
 		params = '' + params;
 		if (window.history && window.history.replaceState) {
@@ -1003,6 +1535,7 @@ $(".gen").change(function () {
 	pokedex = calc.SPECIES[gen];
 	setdex = SETDEX[gen];
 	randdex = RANDDEX[gen];
+	if ('Aegislash' in randdex) randdex['Aegislash-Shield'] = randdex['Aegislash'];
 	typeChart = calc.TYPE_CHART[gen];
 	moves = calc.MOVES[gen];
 	items = calc.ITEMS[gen];
@@ -1012,8 +1545,10 @@ $(".gen").change(function () {
 	loadDefaultLists();
 	$(".gen-specific.g" + gen).show();
 	$(".gen-specific").not(".g" + gen).hide();
+	$("input:radio[name='format']").change();
 	var typeOptions = getSelectOptions(Object.keys(typeChart));
 	$("select.type1, select.move-type").find("option").remove().end().append(typeOptions);
+	$("select.teraType").find("option").remove().end().append(getSelectOptions(Object.keys(typeChart).slice(1)));
 	$("select.type2").find("option").remove().end().append("<option value=\"\">(none)</option>" + typeOptions);
 	var moveOptions = getSelectOptions(Object.keys(moves), true);
 	$("select.move-selector").find("option").remove().end().append(moveOptions);
@@ -1041,8 +1576,10 @@ $(".notation").change(function () {
 
 function clearField() {
 	$("#singles-format").prop("checked", true);
+	$("#noTerrain").prop("checked", true);
 	$("#clear").prop("checked", true);
-	$("#gscClear").prop("checked", true);
+	$("#magicRoom").prop("checked", false);
+	$("#wonderRoom").prop("checked", false);
 	$("#gravity").prop("checked", false);
 	$("#srL").prop("checked", false);
 	$("#srR").prop("checked", false);
@@ -1068,8 +1605,20 @@ function clearField() {
 	$("#protectR").prop("checked", false);
 	$("#leechSeedL").prop("checked", false);
 	$("#leechSeedR").prop("checked", false);
+	$("#flowerGiftL").prop("checked", false);
+	$("#flowerGiftR").prop("checked", false);
+	$("#powerTrickL").prop("checked", false);
+	$("#powerTrickR").prop("checked", false);
+	$("#steelySpiritL").prop("checked", false);
+	$("#steelySpiritR").prop("checked", false);
+	$("#saltCureL").prop("checked", false);
+	$("#saltCureR").prop("checked", false);
 	$("#foresightL").prop("checked", false);
 	$("#foresightR").prop("checked", false);
+	$("#chargeL").prop("checked", false);
+	$("#chargeR").prop("checked", false);
+	$("#fireBoostL").prop("checked", false);
+	$("#fireBoostR").prop("checked", false);
 	$("#helpingHandL").prop("checked", false);
 	$("#helpingHandR").prop("checked", false);
 	$("#tailwindL").prop("checked", false);
@@ -1080,9 +1629,11 @@ function clearField() {
 	$("#auroraVeilR").prop("checked", false);
 	$("#batteryL").prop("checked", false);
 	$("#batteryR").prop("checked", false);
+	$("#powerSpotL").prop("checked", false);
+	$("#powerSpotR").prop("checked", false);
 	$("#switchingL").prop("checked", false);
 	$("#switchingR").prop("checked", false);
-	$("input:checkbox[name='terrain']").prop("checked", false);
+	$(".boost-all").prop("checked", false);
 }
 
 function getSetOptions(sets) {
@@ -1100,15 +1651,8 @@ function getSetOptions(sets) {
 			text: pokeName
 		});
 		if ($("#randoms").prop("checked")) {
-			if (pokeName in randdex) {
-				var setNames = Object.keys(randdex[pokeName]);
-				setOptions.push({
-					pokemon: pokeName,
-					set: 'Randoms Set',
-					text: pokeName + " (" + "Randoms" + ")",
-					id: pokeName + " (" + "Randoms" + ")"
-				});
-			}
+			if (pokeName in randdex) loadRandset(pokeName, setOptions, "");
+			if ((pokeName + "-Gmax") in randdex) loadRandset(pokeName, setOptions, "Gmax");
 		} else {
 			if (pokeName in setdex) {
 				var setNames = Object.keys(setdex[pokeName]);
@@ -1135,6 +1679,33 @@ function getSetOptions(sets) {
 	return setOptions;
 }
 
+function loadRandset(pokeName, setOptions, isGmax) {
+	if (gen >= 8) {
+		// The Gen 8 and 9 randdex contains information for multiple Random Battles formats for each Pokemon.
+		// Duraludon, for example, has data for Randoms, Doubles Randoms, and Baby Randoms.
+		// Therefore, all of this information has to be populated within the set options.
+		var baseName = pokeName;
+		if (isGmax) pokeName = pokeName + "-Gmax";
+		var randTypes = Object.keys(randdex[pokeName]);
+		for (var j = 0; j < randTypes.length; j++) {
+			var rand = randTypes[j];
+			setOptions.push({
+				pokemon: pokeName + (rand === "Randoms" ? "" : " (" + rand.split(' ')[0] + ")"),
+				set: isGmax + rand + " Set",
+				text: pokeName + " (" + rand + ")",
+				id: baseName + " (" + rand + (isGmax ? "-Gmax)" : ")")
+			});
+		}
+	} else {
+		setOptions.push({
+			pokemon: pokeName,
+			set: "Randoms Set",
+			text: pokeName + " (Randoms)",
+			id: pokeName + " (Randoms)"
+		});
+	}
+}
+
 function getSelectOptions(arr, sort, defaultOption) {
 	if (sort) {
 		arr.sort();
@@ -1145,6 +1716,47 @@ function getSelectOptions(arr, sort, defaultOption) {
 	}
 	return r;
 }
+
+var stickyWeather = (function () {
+	var currentWeather = "";
+	$(".weather").click(function () {				// .click() acts faster than .change()
+		if ($(this).val() === currentWeather) { 	// which allows us to compare weather states before updateWeather is called
+			$(this).toggleClass("locked-weather");
+		} else {
+			$('.locked-weather').removeClass('locked-weather');
+		}
+	});
+
+	return {
+		updateWeather: function () {
+			currentWeather = $("input:radio[name='weather']:checked").val();
+		},
+		clearStickyWeather: function () {
+			$('.locked-weather').removeClass('locked-weather');
+		},
+	};
+})();
+
+var stickyTerrain = (function () {
+	var currentTerrain = "";
+	$("input[name='terrain']").click(function () {
+		if ($(this).val() === currentTerrain) {
+			$(this).toggleClass("locked-terrain");
+		} else {
+			$('.locked-terrain').removeClass('locked-terrain');
+		}
+	});
+
+	return {
+		updateTerrain: function () {
+			currentTerrain = $("input:radio[name='terrain']:checked").val();
+		},
+		clearStickyTerrain: function () {
+			$('.locked-terrain').removeClass('locked-terrain');
+		},
+	};
+})();
+
 var stickyMoves = (function () {
 	var lastClicked = 'resultMoveL1';
 	$(".result-move").click(function () {
@@ -1178,63 +1790,42 @@ var stickyMoves = (function () {
 })();
 
 function isPokeInfoGrounded(pokeInfo) {
-	return $("#gravity").prop("checked") || (
-		pokeInfo.find(".type1").val() !== "Flying" &&
-        pokeInfo.find(".type2").val() !== "Flying" &&
-        pokeInfo.find(".ability").val() !== "Levitate" &&
-        pokeInfo.find(".item").val() !== "Air Balloon"
+	var teraType = pokeInfo.find(".teraToggle").is(":checked") ? pokeInfo.find(".teraType").val() : undefined;
+	return $("#gravity").prop("checked") || pokeInfo.find(".item").val() === "Iron Ball" || (
+		teraType ? teraType !== "Flying" : (pokeInfo.find(".type1").val() !== "Flying" && pokeInfo.find(".type2").val() !== "Flying") &&
+		pokeInfo.find(".ability").val() !== "Levitate" && pokeInfo.find(".ability").val() !== "Eelevate" &&
+		pokeInfo.find(".item").val() !== "Air Balloon"
 	);
 }
 
 function getTerrainEffects() {
+	var terrainValue = $("input:radio[name='terrain']:checked").val();
 	var className = $(this).prop("className");
 	className = className.substring(0, className.indexOf(" "));
 	switch (className) {
 	case "type1":
 	case "type2":
+	case "teraType":
+	case "teraToggle":
 	case "item":
 		var id = $(this).closest(".poke-info").prop("id");
-		var terrainValue = $("input:checkbox[name='terrain']:checked").val();
 		if (terrainValue === "Electric") {
 			$("#" + id).find("[value='Asleep']").prop("disabled", isPokeInfoGrounded($("#" + id)));
 		} else if (terrainValue === "Misty") {
-			$("#" + id).find(".status").prop("disabled", isPokeInfoGrounded($("#" + id)));
-		}
-		break;
-	case "ability":
-		// with autoset, ability change may cause terrain change, need to consider both sides
-		var terrainValue = $("input:checkbox[name='terrain']:checked").val();
-		if (terrainValue === "Electric") {
-			$("#p1").find(".status").prop("disabled", false);
-			$("#p2").find(".status").prop("disabled", false);
-			$("#p1").find("[value='Asleep']").prop("disabled", isPokeInfoGrounded($("#p1")));
-			$("#p2").find("[value='Asleep']").prop("disabled", isPokeInfoGrounded($("#p2")));
-		} else if (terrainValue === "Misty") {
-			$("#p1").find(".status").prop("disabled", isPokeInfoGrounded($("#p1")));
-			$("#p2").find(".status").prop("disabled", isPokeInfoGrounded($("#p2")));
-		} else {
-			$("#p1").find("[value='Asleep']").prop("disabled", false);
-			$("#p1").find(".status").prop("disabled", false);
-			$("#p2").find("[value='Asleep']").prop("disabled", false);
-			$("#p2").find(".status").prop("disabled", false);
+			$("#" + id).find(".status").children().prop("disabled", isPokeInfoGrounded($("#" + id)));
 		}
 		break;
 	default:
-		$("input:checkbox[name='terrain']").not(this).prop("checked", false);
-		if ($(this).prop("checked") && $(this).val() === "Electric") {
-			// need to enable status because it may be disabled by Misty Terrain before.
-			$("#p1").find(".status").prop("disabled", false);
-			$("#p2").find(".status").prop("disabled", false);
+		if (terrainValue === "Misty") {
+			$("#p1").find(".status").children().prop("disabled", isPokeInfoGrounded($("#p1")));
+			$("#p2").find(".status").children().prop("disabled", isPokeInfoGrounded($("#p2")));
+		} else {
+			$("#p1").find(".status").children().prop("disabled", false);
+			$("#p2").find(".status").children().prop("disabled", false);
+		}
+		if (terrainValue === "Electric") {
 			$("#p1").find("[value='Asleep']").prop("disabled", isPokeInfoGrounded($("#p1")));
 			$("#p2").find("[value='Asleep']").prop("disabled", isPokeInfoGrounded($("#p2")));
-		} else if ($(this).prop("checked") && $(this).val() === "Misty") {
-			$("#p1").find(".status").prop("disabled", isPokeInfoGrounded($("#p1")));
-			$("#p2").find(".status").prop("disabled", isPokeInfoGrounded($("#p2")));
-		} else {
-			$("#p1").find("[value='Asleep']").prop("disabled", false);
-			$("#p1").find(".status").prop("disabled", false);
-			$("#p2").find("[value='Asleep']").prop("disabled", false);
-			$("#p2").find(".status").prop("disabled", false);
 		}
 		break;
 	}
@@ -1322,10 +1913,43 @@ function loadCustomList(id) {
 $(document).ready(function () {
 	var params = new URLSearchParams(window.location.search);
 	var g = GENERATION[params.get('gen')] || 4;
+	if ($("#champions").prop("checked")) {
+		/* eslint-disable */
+		g = 0;
+		gen = 0;
+		GENERATION = calc.Generations.get(gen);
+		/* eslint-enable */
+		pokedex = calc.SPECIES[gen];
+		setdex = SETDEX[gen];
+		typeChart = calc.TYPE_CHART[gen];
+		moves = calc.MOVES[gen];
+		items = calc.ITEMS[gen];
+		abilities = calc.ABILITIES[gen];
+		clearField();
+		$("#importedSets").prop("checked", false);
+		loadDefaultLists();
+		$("input:radio[name='format']").change();
+		var typeOptions = getSelectOptions(Object.keys(typeChart));
+		$("select.type1, select.move-type").find("option").remove().end().append(typeOptions);
+		$("select.type2").find("option").remove().end().append("<option value=\"\">(none)</option>" + typeOptions);
+		var moveOptions = getSelectOptions(Object.keys(moves), true);
+		$("select.move-selector").find("option").remove().end().append(moveOptions);
+		var abilityOptions = getSelectOptions(abilities, true);
+		$("select.ability").find("option").remove().end().append("<option value=\"\">(other)</option>" + abilityOptions);
+		var itemOptions = getSelectOptions(items, true);
+		$("select.item").find("option").remove().end().append("<option value=\"\">(none)</option>" + itemOptions);
+
+		$(".set-selector").val(getFirstValidSetOption().id);
+		$(".set-selector").change();
+	}
 	$("#gen" + g).prop("checked", true);
 	$("#gen" + g).change();
 	$("#percentage").prop("checked", true);
 	$("#percentage").change();
+	$("#singles-format").prop("checked", true);
+	$("#singles-format").change();
+	$("#default-level-100").prop("checked", true);
+	$("#default-level-100").change();
 	loadDefaultLists();
 	$(".move-selector").select2({
 		dropdownAutoWidth: true,
@@ -1337,4 +1961,14 @@ $(document).ready(function () {
 	$(".set-selector").val(getFirstValidSetOption().id);
 	$(".set-selector").change();
 	$(".terrain-trigger").bind("change keyup", getTerrainEffects);
+});
+
+/* Click-to-copy function */
+$("#mainResult").click(function () {
+	navigator.clipboard.writeText($("#mainResult").text()).then(function () {
+		document.getElementById('tooltipText').style.visibility = 'visible';
+		setTimeout(function () {
+			document.getElementById('tooltipText').style.visibility = 'hidden';
+		}, 1500);
+	});
 });

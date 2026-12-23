@@ -20,7 +20,7 @@
 //   - items.js
 //
 //   - mechanics/util.js
-//   - mechanics/gen78.js
+//   - mechanics/gen789.js
 //   - mechanics/gen56.js
 //   - mechanics/gen4.js
 //   - mechanics/gen3.js
@@ -28,7 +28,7 @@
 //
 //   - calc.js
 //   - desc.js
-//   - result.ts
+//   - result.js
 //
 //   - adaptable.js
 //   - index.js
@@ -44,8 +44,8 @@
 // that the correct loading order being followed.
 
 import {Generations} from './data';
-import {State} from './state';
-import * as I from './data/interface';
+import type {State} from './state';
+import type * as I from './data/interface';
 import * as A from './adaptable';
 
 // The loading strategy outlined in the comment above breaks in the browser when we start reusing
@@ -77,10 +77,10 @@ export class Move extends A.Move {
   constructor(
     gen: I.GenerationNum | I.Generation,
     name: string,
-    options: Partial<Omit<State.Move, 'ability' | 'item' | 'species'>> & {
+    options: Partial<Omit<State.Move, 'ability' | 'item' | 'overrideMove'>> & {
       ability?: string;
       item?: string;
-      species?: string;
+      overrideMove?: string;
     } = {}
   ) {
     super(typeof gen === 'number' ? Generations.get(gen) : gen, name, options as any);
@@ -142,10 +142,10 @@ export function calcStat(
 
 export {Field, Side} from './field';
 export {Result} from './result';
-export {GenerationNum, StatsTable, StatID} from './data/interface';
+export {type GenerationNum, type StatsTable, type StatID} from './data/interface';
 export {Generations} from './data/index';
 export {toID} from './util';
-export {State} from './state';
+export {type State} from './state';
 
 export {ABILITIES} from './data/abilities';
 export {ITEMS, MEGA_STONES} from './data/items';

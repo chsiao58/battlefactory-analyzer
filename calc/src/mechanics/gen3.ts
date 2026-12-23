@@ -1,18 +1,19 @@
-import {Generation} from '../data/interface';
+import type {Generation} from '../data/interface';
 import {getItemBoostType} from '../items';
-import {RawDesc} from '../desc';
-import {Pokemon} from '../pokemon';
-import {Move} from '../move';
-import {Field} from '../field';
+import type {RawDesc} from '../desc';
+import type {Pokemon} from '../pokemon';
+import type {Move} from '../move';
+import type {Field} from '../field';
 import {Result} from '../result';
 import {
   getModifiedStat,
-  getEVDescriptionText,
+  getStatDescriptionText,
   getFinalSpeed,
   getMoveEffectiveness,
   checkAirLock,
   checkForecast,
   checkIntimidate,
+  checkMultihitBoost,
   handleFixedDamageMoves,
 } from './util';
 
@@ -49,6 +50,13 @@ export function calculateADV(
     return result;
   }
 
+  if (move.name === 'Pain Split') {
+    const average = Math.floor((attacker.curHP() + defender.curHP()) / 2);
+    const damage = Math.max(0, defender.curHP() - average);
+    result.damage = damage;
+    return result;
+  }
+
   if (move.named('Weather Ball')) {
     move.type =
       field.hasWeather('Sun') ? 'Fire'
@@ -60,16 +68,51 @@ export function calculateADV(
     desc.weather = field.weather;
     desc.moveType = move.type;
     desc.moveBP = move.bp;
+  } else if (move.named('Brick Break')) {
+    field.defenderSide.isReflect = false;
+    field.defenderSide.isLightScreen = false;
+  }
+
+  const typeEffectivenessPrecedenceRules = [
+    'Normal',
+    'Fire',
+    'Water',
+    'Electric',
+    'Grass',
+    'Ice',
+    'Fighting',
+    'Poison',
+    'Ground',
+    'Flying',
+    'Psychic',
+    'Bug',
+    'Rock',
+    'Ghost',
+    'Dragon',
+    'Dark',
+    'Steel',
+  ];
+
+  let firstDefenderType = defender.types[0];
+  let secondDefenderType = defender.types[1];
+
+  if (secondDefenderType && firstDefenderType !== secondDefenderType) {
+    const firstTypePrecedence = typeEffectivenessPrecedenceRules.indexOf(firstDefenderType);
+    const secondTypePrecedence = typeEffectivenessPrecedenceRules.indexOf(secondDefenderType);
+
+    if (firstTypePrecedence > secondTypePrecedence) {
+      [firstDefenderType, secondDefenderType] = [secondDefenderType, firstDefenderType];
+    }
   }
 
   const type1Effectiveness = getMoveEffectiveness(
     gen,
     move,
-    defender.types[0],
+    firstDefenderType,
     field.defenderSide.isForesight
   );
-  const type2Effectiveness = defender.types[1]
-    ? getMoveEffectiveness(gen, move, defender.types[1], field.defenderSide.isForesight)
+  const type2Effectiveness = secondDefenderType
+    ? getMoveEffectiveness(gen, move, secondDefenderType, field.defenderSide.isForesight)
     : 1;
   const typeEffectiveness = type1Effectiveness * type2Effectiveness;
 
@@ -88,7 +131,7 @@ export function calculateADV(
     return result;
   }
 
-  desc.HPEVs = `${defender.evs.hp} HP`;
+  desc.HPEVs = getStatDescriptionText(gen, defender, 'hp');
 
   const fixedDamage = handleFixedDamageMoves(attacker, move);
   if (fixedDamage) {
@@ -100,6 +143,78 @@ export function calculateADV(
     desc.hits = move.hits;
   }
 
+  let bp = calculateBasePowerADV(attacker, defender, move, desc);
+
+  if (bp === 0) {
+    return result;
+  }
+  bp = calculateBPModsADV(attacker, move, desc, bp);
+
+  const isCritical = move.isCrit && !defender.hasAbility('Battle Armor', 'Shell Armor');
+  const at = calculateAttackADV(gen, attacker, defender, move, desc, isCritical);
+  const df = calculateDefenseADV(gen, defender, move, desc, isCritical);
+
+  const lv = attacker.level;
+  let baseDamage = Math.floor(Math.floor((Math.floor((2 * lv) / 5 + 2) * at * bp) / df) / 50);
+
+  baseDamage = calculateFinalModsADV(baseDamage, attacker, move, field, desc, isCritical);
+
+  baseDamage = Math.floor(baseDamage * type1Effectiveness);
+  baseDamage = Math.floor(baseDamage * type2Effectiveness);
+  const damage = [];
+  for (let i = 85; i <= 100; i++) {
+    damage[i - 85] = Math.max(1, Math.floor((baseDamage * i) / 100));
+  }
+  result.damage = damage;
+
+  if (move.timesUsed! > 1 || move.hits > 1) {
+    // store boosts so intermediate boosts don't show.
+    const origDefBoost = desc.defenseBoost;
+    const origAtkBoost = desc.attackBoost;
+    let numAttacks = 1;
+    if (move.timesUsed! > 1) {
+      desc.moveTurns = `over ${move.timesUsed} turns`;
+      numAttacks = move.timesUsed!;
+    } else {
+      numAttacks = move.hits;
+    }
+    let usedItems = [false, false];
+    const damageMatrix = [damage];
+    for (let times = 1; times < numAttacks; times++) {
+      usedItems = checkMultihitBoost(gen, attacker, defender, move,
+        field, desc, usedItems[0], usedItems[1]);
+      const newAt = calculateAttackADV(gen, attacker, defender, move, desc, isCritical);
+      let newBp = calculateBasePowerADV(attacker, defender, move, desc, times + 1);
+      newBp = calculateBPModsADV(attacker, move, desc, newBp);
+      let newBaseDmg = Math.floor(
+        Math.floor((Math.floor((2 * lv) / 5 + 2) * newAt * newBp) / df) / 50
+      );
+      newBaseDmg = calculateFinalModsADV(newBaseDmg, attacker, move, field, desc, isCritical);
+      newBaseDmg = Math.floor(newBaseDmg * type1Effectiveness);
+      newBaseDmg = Math.floor(newBaseDmg * type2Effectiveness);
+
+      const damage = [];
+      for (let i = 85; i <= 100; i++) {
+        const newFinalDamage = Math.max(1, Math.floor((newBaseDmg * i) / 100));
+        damage[i - 85] = newFinalDamage;
+      }
+      damageMatrix[times] = damage;
+    }
+    result.damage = damageMatrix;
+    desc.defenseBoost = origDefBoost;
+    desc.attackBoost = origAtkBoost;
+  }
+
+  return result;
+}
+
+export function calculateBasePowerADV(
+  attacker: Pokemon,
+  defender: Pokemon,
+  move: Move,
+  desc: RawDesc,
+  hit = 1,
+) {
   let bp = move.bp;
   switch (move.name) {
   case 'Flail':
@@ -124,29 +239,61 @@ export function calculateADV(
       desc.moveBP = bp;
     }
     break;
+  case 'Nature Power':
+    move.category = 'Physical';
+    bp = 60;
+    desc.moveName = 'Swift';
+    break;
+  case 'Triple Kick':
+    bp = hit * 10;
+    desc.moveBP = move.hits === 2 ? 30 : move.hits === 3 ? 60 : 10;
+    break;
   default:
     bp = move.bp;
   }
+  return bp;
+}
 
-  if (bp === 0) {
-    return result;
+export function calculateBPModsADV(
+  attacker: Pokemon,
+  move: Move,
+  desc: RawDesc,
+  basePower: number,
+) {
+  if (attacker.curHP() <= attacker.maxHP() / 3 &&
+    ((attacker.hasAbility('Overgrow') && move.hasType('Grass')) ||
+     (attacker.hasAbility('Blaze') && move.hasType('Fire')) ||
+     (attacker.hasAbility('Torrent') && move.hasType('Water')) ||
+     (attacker.hasAbility('Swarm') && move.hasType('Bug')))
+  ) {
+    basePower = Math.floor(basePower * 1.5);
+    desc.attackerAbility = attacker.ability;
   }
 
+  return basePower;
+}
+
+export function calculateAttackADV(
+  gen: Generation,
+  attacker: Pokemon,
+  defender: Pokemon,
+  move: Move,
+  desc: RawDesc,
+  isCritical = false
+) {
   const isPhysical = move.category === 'Physical';
   const attackStat = isPhysical ? 'atk' : 'spa';
-  desc.attackEVs = getEVDescriptionText(gen, attacker, attackStat, attacker.nature);
-  const defenseStat = isPhysical ? 'def' : 'spd';
-  desc.defenseEVs = getEVDescriptionText(gen, defender, defenseStat, defender.nature);
+  desc.attackEVs = getStatDescriptionText(gen, attacker, attackStat);
 
   let at = attacker.rawStats[attackStat];
-  let df = defender.rawStats[defenseStat];
 
   if (isPhysical && attacker.hasAbility('Huge Power', 'Pure Power')) {
     at *= 2;
     desc.attackerAbility = attacker.ability;
   }
 
-  if (!attacker.hasItem('Sea Incense') && move.hasType(getItemBoostType(attacker.item))) {
+  if (!attacker.hasItem('Sea Incense') && (move.hasType(getItemBoostType(attacker.item))) ||
+    (move.named('Struggle') && getItemBoostType(attacker.item) === 'Normal')) {
     at = Math.floor(at * 1.1);
     desc.attackerItem = attacker.item;
   } else if (attacker.hasItem('Sea Incense') && move.hasType('Water')) {
@@ -167,6 +314,40 @@ export function calculateADV(
     desc.attackerItem = attacker.item;
   }
 
+  if (defender.hasAbility('Thick Fat') && (move.hasType('Fire', 'Ice'))) {
+    at = Math.floor(at / 2);
+    desc.defenderAbility = defender.ability;
+  }
+
+  if ((isPhysical &&
+    (attacker.hasAbility('Hustle') || (attacker.hasAbility('Guts') && attacker.status))) ||
+    (!isPhysical && attacker.abilityOn && attacker.hasAbility('Plus', 'Minus'))
+  ) {
+    at = Math.floor(at * 1.5);
+    desc.attackerAbility = attacker.ability;
+  }
+
+  const attackBoost = attacker.boosts[attackStat];
+  if (attackBoost > 0 || (!isCritical && attackBoost < 0)) {
+    at = getModifiedStat(at, attackBoost);
+    desc.attackBoost = attackBoost;
+  }
+  return at;
+}
+
+export function calculateDefenseADV(
+  gen: Generation,
+  defender: Pokemon,
+  move: Move,
+  desc: RawDesc,
+  isCritical = false
+) {
+  const isPhysical = move.category === 'Physical';
+  const defenseStat = isPhysical ? 'def' : 'spd';
+  desc.defenseEVs = getStatDescriptionText(gen, defender, defenseStat);
+
+  let df = defender.rawStats[defenseStat];
+
   if (!isPhysical && defender.hasItem('Soul Dew') && defender.named('Latios', 'Latias')) {
     df = Math.floor(df * 1.5);
     desc.defenderItem = defender.item;
@@ -178,50 +359,32 @@ export function calculateADV(
     desc.defenderItem = defender.item;
   }
 
-  if (defender.hasAbility('Thick Fat') && (move.hasType('Fire', 'Ice'))) {
-    at = Math.floor(at / 2);
-    desc.defenderAbility = defender.ability;
-  } else if (isPhysical && defender.hasAbility('Marvel Scale') && defender.status) {
+  if (isPhysical && defender.hasAbility('Marvel Scale') && defender.status) {
     df = Math.floor(df * 1.5);
     desc.defenderAbility = defender.ability;
-  }
-
-  if ((isPhysical &&
-        (attacker.hasAbility('Hustle') || (attacker.hasAbility('Guts') && attacker.status))) ||
-      (!isPhysical && attacker.abilityOn && attacker.hasAbility('Plus', 'Minus'))
-  ) {
-    at = Math.floor(at * 1.5);
-    desc.attackerAbility = attacker.ability;
-  } else if (attacker.curHP() <= attacker.maxHP() / 3 &&
-    ((attacker.hasAbility('Overgrow') && move.hasType('Grass')) ||
-     (attacker.hasAbility('Blaze') && move.hasType('Fire')) ||
-     (attacker.hasAbility('Torrent') && move.hasType('Water')) ||
-     (attacker.hasAbility('Swarm') && move.hasType('Bug')))
-  ) {
-    bp = Math.floor(bp * 1.5);
-    desc.attackerAbility = attacker.ability;
   }
 
   if (move.named('Explosion', 'Self-Destruct')) {
     df = Math.floor(df / 2);
   }
 
-  const isCritical = move.isCrit && !defender.hasAbility('Battle Armor', 'Shell Armor');
-
-  const attackBoost = attacker.boosts[attackStat];
   const defenseBoost = defender.boosts[defenseStat];
-  if (attackBoost > 0 || (!isCritical && attackBoost < 0)) {
-    at = getModifiedStat(at, attackBoost);
-    desc.attackBoost = attackBoost;
-  }
   if (defenseBoost < 0 || (!isCritical && defenseBoost > 0)) {
     df = getModifiedStat(df, defenseBoost);
     desc.defenseBoost = defenseBoost;
   }
+  return df;
+}
 
-  const lv = attacker.level;
-  let baseDamage = Math.floor(Math.floor((Math.floor((2 * lv) / 5 + 2) * at * bp) / df) / 50);
-
+function calculateFinalModsADV(
+  baseDamage: number,
+  attacker: Pokemon,
+  move: Move,
+  field: Field,
+  desc: RawDesc,
+  isCritical = false,
+) {
+  const isPhysical = move.category === 'Physical';
   if (attacker.hasStatus('brn') && isPhysical && !attacker.hasAbility('Guts')) {
     baseDamage = Math.floor(baseDamage / 2);
     desc.isBurned = true;
@@ -236,11 +399,6 @@ export function calculateADV(
       baseDamage = Math.floor(baseDamage * screenMultiplier);
       desc.isLightScreen = true;
     }
-  }
-
-  if (move.named('Pursuit') && field.defenderSide.isSwitching === 'out') {
-    baseDamage = Math.floor(baseDamage * 2);
-    desc.isSwitching = 'out';
   }
 
   if (field.gameType !== 'Singles' && move.target === 'allAdjacentFoes') {
@@ -266,15 +424,24 @@ export function calculateADV(
   }
 
   baseDamage = (move.category === 'Physical' ? Math.max(1, baseDamage) : baseDamage) + 2;
-
   if (isCritical) {
     baseDamage *= 2;
     desc.isCritical = true;
   }
 
+  if (move.named('Pursuit') && field.defenderSide.isSwitching === 'out') {
+    baseDamage = Math.floor(baseDamage * 2);
+    desc.isSwitching = 'out';
+  }
+
   if (move.named('Weather Ball') && field.weather) {
     baseDamage *= 2;
-    desc.moveBP = bp * 2;
+    desc.moveBP = move.bp * 2;
+  }
+
+  if (field.attackerSide.isCharge && move.hasType('Electric')) {
+    baseDamage *= 2;
+    desc.isCharge = true;
   }
 
   if (field.attackerSide.isHelpingHand) {
@@ -285,12 +452,5 @@ export function calculateADV(
   if (move.hasType(...attacker.types)) {
     baseDamage = Math.floor(baseDamage * 1.5);
   }
-
-  baseDamage = Math.floor(baseDamage * typeEffectiveness);
-  result.damage = [];
-  for (let i = 85; i <= 100; i++) {
-    result.damage[i - 85] = Math.max(1, Math.floor((baseDamage * i) / 100));
-  }
-
-  return result;
+  return baseDamage;
 }

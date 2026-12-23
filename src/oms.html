@@ -3,10 +3,13 @@
 
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
     <title>Pok&eacute;mon Gen 4 Battle Factory Analyzer</title>
+    <link rel="icon" type="image/x-icon" href="./img/favicon.png">
     <link type="text/css" rel="stylesheet" href="./js/vendor/select2/select2.css" />
     <link type="text/css" rel="stylesheet" href="./css/main.css?" />
     <link type="text/css" rel="stylesheet" href="./css/vendor/bootstrap.css" />
+    <link type="text/css" rel="stylesheet" href="./css/dark-theme.css?" id="dark-theme-styles">
     <!-- Global site tag (gtag.js) - Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=UA-26211653-3"></script>
     <script>
@@ -21,25 +24,37 @@
             return false;
         };
     </script>
+    <!-- Immediately loads the dark theme in order to reduce FOIT -->
+    <script>
+        // localStorage will only store strings
+        // This means that if it has the value 'false',
+        // It will be truthy.
+        if ((localStorage.getItem('darkTheme') || '' + window.matchMedia('(prefers-color-scheme: dark)').matches) === 'false') {
+            document.getElementById('dark-theme-styles').disabled = true;
+        }
+    </script>
 </head>
 
-<body>
+<body class="dark-theme">
 
 <div class="header"></div>
+
+<!-- START WRAPPER -->
 <div class="wrapper">
 
+    <span class="title-text main-title-text">Pok&eacute;mon Damage Calculator</span>
     <div aria-label="Settings" role="region">
-        <span class="title-text">Pok&eacute;mon Damage Calculator</span>
         <span class="genSelection" aria-labelledby="selectGenInstruction" role="radiogroup" title="Select the generation.">
             <span class="visually-hidden" id="selectGenInstruction">Select the generation.</span>
             <input class="gen visually-hidden" type="radio" name="gen" value="1" id="gen1" /><label class="btn btn-small btn-left" for="gen1">RBY</label>
             <input class="gen visually-hidden" type="radio" name="gen" value="2" id="gen2" /><label class="btn btn-small btn-mid" for="gen2">GSC</label>
             <input class="gen visually-hidden" type="radio" name="gen" value="3" id="gen3" /><label class="btn btn-small btn-mid" for="gen3">ADV</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="4" id="gen4" checked="checked"/><label class="btn btn-small btn-mid" for="gen4">DPP</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="4" id="gen4" /><label class="btn btn-small btn-mid" for="gen4">DPP</label>
             <input class="gen visually-hidden" type="radio" name="gen" value="5" id="gen5" /><label class="btn btn-small btn-mid" for="gen5">B/W</label>
             <input class="gen visually-hidden" type="radio" name="gen" value="6" id="gen6" /><label class="btn btn-small btn-mid" for="gen6">X/Y</label>
             <input class="gen visually-hidden" type="radio" name="gen" value="7" id="gen7" /><label class="btn btn-small btn-mid" for="gen7">S/M</label>
-            <input class="gen visually-hidden" type="radio" name="gen" value="8" id="gen8" /><label class="btn btn-small btn-right" for="gen8">S/S</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="8" id="gen8" /><label class="btn btn-small btn-mid" for="gen8">S/S</label>
+            <input class="gen visually-hidden" type="radio" name="gen" value="9" id="gen9" checked="checked" /><label class="btn btn-small btn-right" for="gen9">S/V</label>
         </span>
         <span class="notationSelection" aria-labelledby="selectNotationInstruction" role="radiogroup" title="Select the output notation.">
             <span class="visually-hidden" id="selectNotationInstruction">Select the output notation.</span>
@@ -48,10 +63,12 @@
         </span>
         <span class="modeSelection" aria-labelledby="selectModeInstruction" role="radiogroup" title="Select the calculator's mode of function.">
             <span class="visually-hidden" id="selectModeInstruction">Select the calculator's mode of function.</span>
-            <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-one" checked="checked" /><label class="btn btn-left" for="one-vs-one">One vs One</label>
-            <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-all" /><label class="btn btn-mid" for="one-vs-all">One vs All</label>
-            <input class="mode visually-hidden" type="radio" name="mode" id="all-vs-one" /><label class="btn btn-mid" for="all-vs-one">All vs One</label>
-            <input class="mode visually-hidden" type="radio" name="mode" id="randoms" /><label class="btn btn-right" for="randoms">Random Battles</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-one" /><label class="btn btn-left btn-wide" for="one-vs-one">One vs One</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="one-vs-all" /><label class="btn btn-mid btn-wide gen-specific g3 g4 g5 g6 g7 g8 g9" for="one-vs-all">One vs All</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="all-vs-one" /><label class="btn btn-mid btn-wide gen-specific g3 g4 g5 g6 g7 g8 g9" for="all-vs-one">All vs One</label>
+			<input class="mode visually-hidden" type="radio" name="mode" id="champions" /><label class="btn btn-mid btn-wide" for="champions">Champions</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="randoms" /><label class="btn btn-mid btn-wide" for="randoms">Random Battles</label>
+            <input class="mode visually-hidden" type="radio" name="mode" id="oms" checked="checked" /><label class="btn btn-right btn-wide" for="oms">Other Metagames</label>
         </span>
     </div>
     <hr />
@@ -106,9 +123,15 @@
         </div>
     </div>
     <div aria-label="Calculation results" class="main-result-group" role="region">
-        <div class="big-text"><span id="mainResult">Loading...</span>
+        <div class="big-text">
+            <span id="mainResult" title="Click to copy.">Loading...</span>
+            <div id="tooltipText">Copied</div>
         </div>
-        <div class="small-text"><span id="damageValues">(If you see this message for more than a few seconds, try enabling JavaScript.)</span>
+        <div class="small-text">
+            <details id="damageValues">
+                <summary id="firstDmgValues" style="display: block;">(If you see this message for more than a few seconds, try enabling JavaScript.)</summary>
+                <p id="restDmgValues" style="white-space: pre-wrap"></p>
+            </details>
         </div>
     </div>
 
@@ -125,7 +148,12 @@
                     <label>Type</label>
                     <select aria-label="type1" class="type1 terrain-trigger calc-trigger"></select>
                     <select aria-label="type2" class="type2 terrain-trigger calc-trigger"></select>
-                    <small class="right">(<a class="analysis" target="_blank" href="">Smogon&nbsp;analysis</a>)</small>
+                    <small class="right">(<a class="analysis links-lighten" target="_blank" href="">Smogon&nbsp;analysis</a>)</small>
+                </div>
+                <div class="gen-specific g9">
+                    <label>Tera Type</label>
+                    <select class="teraType terrain-trigger calc-trigger"></select>
+                    <input type="checkbox" title= "Has this Pok&eacute;mon terastalized?" class="teraToggle terrain-trigger calc-trigger">
                 </div>
                 <div class="hide">
                     <label>Forme</label>
@@ -133,32 +161,16 @@
                 </div>
                 <div class="hide">
                     <label>Gender</label>
-                    <select class="gender calc-trigger"><option></option><option selected="selected">Male</option><option>Female</option></select>
+                    <select class="gender calc-trigger"><option value="">(Select)</option><option value="M">Male</option><option value="F">Female</option><option value="N">Genderless</option></select>
+                </div>
+                <div>
+                    <label>G-Max</label>
+                    <input type="checkbox" title= "Does this Pok&eacute;mon have the Gigantamax Factor?" class="gmaxToggle calc-trigger">
                 </div>
                 <div>
                     <label for="levelL1">Level</label>
                     <input class="level calc-trigger" id="levelL1" value="100" />
                 </div>
-					<div class="iv-buttons">
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL0" value="0"/>
-						<label class="btn btn-iv btn-left" for="ivL0">0</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL4" value="4" />
-						<label class="btn btn-iv btn-mid " for="ivL4">4</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL8" value="8" />
-						<label class="btn btn-iv btn-mid" for="ivL8">8</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL12" value="12" />
-						<label class="btn btn-iv btn-mid" for="ivL12">12</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL16" value="16" />
-						<label class="btn btn-iv btn-mid" for="ivL16">16</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL20" value="20" />
-						<label class="btn btn-iv btn-mid" for="ivL20">20</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL24" value="24" />
-						<label class="btn btn-iv btn-mid" for="ivL24">24</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL28" value="28" />
-						<label class="btn btn-iv btn-mid" for="ivL28">28</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL31" value="31" checked="checked"/>
-						<label class="btn btn-iv btn-right" for="ivL31">31</label>
-					</div>
                 <div class="hide">
                     <label for="weightL1">Weight (kg)</label>
                     <input class="weight calc-trigger" id="weightL1" value="10.0" />
@@ -170,8 +182,8 @@
                         <tr>
                             <th></th>
                             <th scope="col">Base</th>
-                            <th class="gen-specific g3 g4 g5 g6 g7 g8" scope="col">IVs</th>
-                            <th class="gen-specific g3 g4 g5 g6 g7 g8" scope="col">EVs</th>
+                            <th class="gen-specific g3 g4 g5 g6 g7 g8 g9" scope="col">IVs</th>
+                            <th scope="col">EVs</th>
                             <th class="gen-specific g1 g2 hide" scope="col">DVs</th>
                             <th></th>
                             <th></th>
@@ -185,10 +197,10 @@
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivL calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -205,10 +217,10 @@
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivL calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -241,10 +253,10 @@
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivL calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -270,17 +282,17 @@
                                 </select>
                             </td>
                         </tr>
-                        <tr class="sa gen-specific g2 g3 g4 g5 g6 g7 g8">
+                        <tr class="sa gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                             <th scope="row">
                                 <label>Sp. Atk</label>
                             </th>
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivL calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -306,17 +318,17 @@
                                 </select>
                             </td>
                         </tr>
-                        <tr class="sd gen-specific g2 g3 g4 g5 g6 g7 g8">
+                        <tr class="sd gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                             <th scope="row">
                                 <label>Sp. Def</label>
                             </th>
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivL calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -350,6 +362,9 @@
                                 <input class="base calc-trigger" value="100" />
                             </td>
                             <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td>
                                 <input class="dvs calc-trigger" value="15" />
                             </td>
                             <td><span class="total">236</span>
@@ -379,10 +394,10 @@
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivL calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -410,11 +425,23 @@
                             <td><span class="totalMod">---</span>
                             </td>
                         </tr>
+                        <tr class="totalevs">
+                            <th scope="row">
+                                <label>Total</label>
+                            </th>
+                            <td>
+                            </td>
+                            <td>
+                            </td>
+                            <td>
+                                <span class="evs calc-trigger">0</span>
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
             <div class="info-group info-selectors">
-                <div class="gen-specific g3 g4 g5 g6 g7 g8">
+                <div class="gen-specific g3 g4 g5 g6 g7 g8 g9">
                     <label for="natureL1">Nature</label>
                     <select class="nature calc-trigger" id="natureL1">
                         <option value="Adamant">Adamant (+Atk, -SpA)</option>
@@ -444,12 +471,29 @@
                         <option value="Timid">Timid (+Spe, -Atk)</option>
                     </select>
                 </div>
-                <div class="gen-specific g3 g4 g5 g6 g7 g8">
+                <div class="gen-specific g3 g4 g5 g6 g7 g8 g9">
                     <label for="abilityL1">Ability</label>
                     <select class="ability terrain-trigger calc-trigger" id="abilityL1"></select>
                     <input hidden type="checkbox" title= "Is this ability active?" class="abilityToggle calc-trigger">
+                    <select hidden aria-label="Allies fainted" class="alliesFainted calc-trigger">
+                        <option value="0">Zero allies fainted</option>
+                        <option value="1">One ally fainted</option>
+                        <option value="2">Two allies fainted</option>
+                        <option value="3">Three allies fainted</option>
+                        <option value="4">Four allies fainted</option>
+                        <option value="5">Five allies fainted</option>
+                    </select>
+                    <select hidden aria-label="Boosted Stat" title="What stat is boosted by this ability?" class="boostedStat calc-trigger">
+                        <option value="auto">Auto-Select</option>
+                        <option value="">Inactive</option>
+                        <option value="atk">Attack</option>
+                        <option value="def">Defense</option>
+                        <option value="spa">Special Attack</option>
+                        <option value="spd">Special Defense</option>
+                        <option value="spe">Speed</option>
+                    </select>
                 </div>
-                <div class="gen-specific g2 g3 g4 g5 g6 g7 g8">
+                <div class="gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                     <label for="itemL1">Item</label>
                     <select class="item terrain-trigger calc-trigger" id="itemL1"></select>
                 </div>
@@ -487,10 +531,9 @@
                 <label for="currentHpL1">Current HP</label>
                 <input class="current-hp calc-trigger" id="currentHpL1" value="341" />/<span class="max-hp">341</span> (
                 <input class="percent-hp calc-trigger" value="100" />%)
-					 <input class="visually-hidden max calc-trigger btn-input" type="checkbox" id="maxL" />
-					 <label class="btn btn-xwide gen-specific g8" for="maxL"
-					 title="Use the corresponding Max Move?">Dynamax</label>
-					 <br />
+                <input class="visually-hidden max calc-trigger btn-input" type="checkbox" id="maxL" />
+                <label class="btn max-btn gen-specific g8" for="maxL" title="Use the corresponding Max Move?">Dynamax</label>
+                <br />
                 <br />
                 Health <div class="hpbar"></div>
             </div>
@@ -500,21 +543,23 @@
                 <select class="move-selector calc-trigger small-select"></select>
                 <input class="move-bp calc-trigger" value="50" />
                 <select class="move-type calc-trigger"></select>
-                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8">
+                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8 g9">
                     <option value="Physical">Physical</option>
                     <option value="Special">Special</option>
                 </select>
                 <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critL1" />
                 <label class="btn crit-btn" for="critL1" title="Force this attack to be a critical hit?">Crit</label>
                 <input aria-describedby="zMoveInstruction" class="move-z calc-trigger visually-hidden" type="checkbox" id="zL1"/>
-                <label class="btn z-btn gen-specific g7 g8" for="zL1" title="Make this attack a Z-move?">Z</label>
+                <label class="btn z-btn gen-specific g7 g8 g9" for="zL1" title="Make this attack a Z-move?">Z</label>
+                <input aria-describedby="stellarBoostInstruction" class="move-stellar calc-trigger visually-hidden" type="checkbox" id="stellarL1" />
+                <label class="stellar-btn btn" style="display: none;" for="stellarL1" title="Make this attack Stellar boosted?">Stellar</label>
                 <select class="move-hits calc-trigger hide">
                     <option value="2">2 hits</option>
                     <option value="3">3 hits</option>
                     <option value="4">4 hits</option>
                     <option value="5">5 hits</option>
                 </select>
-                <select class="stat-drops calc-trigger hide" title="How many times was this move used in a row?">>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
                     <option value="1">Once</option>
                     <option value="2">Twice</option>
                     <option value="3">3 times</option>
@@ -528,27 +573,34 @@
                     <option value="3">3 times</option>
                     <option value="4">4 times</option>
                     <option value="5">5 times</option>
+                    <option class="gen-specific g4" value="6">6 times</option>
+                    <option class="gen-specific g4" value="7">7 times</option>
+                    <option class="gen-specific g4" value="8">8 times</option>
+                    <option class="gen-specific g4" value="9">9 times</option>
+                    <option class="gen-specific g4" value="10">10 times</option>
                 </select>
             </div>
             <div class="move2">
                 <select class="move-selector calc-trigger small-select"></select>
                 <input class="move-bp calc-trigger" value="0" />
                 <select class="move-type calc-trigger"></select>
-                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8">
+                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8 g9">
                     <option value="Physical">Physical</option>
                     <option value="Special">Special</option>
                 </select>
                 <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critL2" />
                 <label class="btn crit-btn" for="critL2" title="Force this attack to be a critical hit?">Crit</label>
                 <input aria-describedby="zMoveInstruction" class="move-z calc-trigger visually-hidden" type="checkbox" id="zL2"/>
-                <label class="btn z-btn gen-specific g7 g8" for="zL2" title="Make this attack a Z-move?">Z</label>
+                <label class="btn z-btn gen-specific g7 g8 g9" for="zL2" title="Make this attack a Z-move?">Z</label>
+                <input aria-describedby="stellarBoostInstruction" class="move-stellar calc-trigger visually-hidden" type="checkbox" id="stellarL2" />
+                <label class="stellar-btn btn" style="display: none;" for="stellarL2" title="Make this attack Stellar boosted?">Stellar</label>
                 <select class="move-hits calc-trigger hide">
                     <option value="2">2 hits</option>
                     <option value="3">3 hits</option>
                     <option value="4">4 hits</option>
                     <option value="5">5 hits</option>
                 </select>
-                <select class="stat-drops calc-trigger hide" title="How many times was this move used in a row?">>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
                     <option value="1">Once</option>
                     <option value="2">Twice</option>
                     <option value="3">3 times</option>
@@ -562,27 +614,34 @@
                     <option value="3">3 times</option>
                     <option value="4">4 times</option>
                     <option value="5">5 times</option>
+                    <option class="gen-specific g4" value="6">6 times</option>
+                    <option class="gen-specific g4" value="7">7 times</option>
+                    <option class="gen-specific g4" value="8">8 times</option>
+                    <option class="gen-specific g4" value="9">9 times</option>
+                    <option class="gen-specific g4" value="10">10 times</option>
                 </select>
             </div>
             <div class="move3">
                 <select class="move-selector calc-trigger small-select"></select>
                 <input class="move-bp calc-trigger" value="0" />
                 <select class="move-type calc-trigger"></select>
-                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8">
+                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8 g9">
                     <option value="Physical">Physical</option>
                     <option value="Special">Special</option>
                 </select>
                 <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critL3" />
                 <label class="btn crit-btn" for="critL3" title="Force this attack to be a critical hit?">Crit</label>
                 <input aria-describedby="zMoveInstruction" class="move-z calc-trigger visually-hidden" type="checkbox" id="zL3"/>
-                <label class="btn z-btn gen-specific g7 g8" for="zL3" title="Make this attack a Z-move?">Z</label>
+                <label class="btn z-btn gen-specific g7 g8 g9" for="zL3" title="Make this attack a Z-move?">Z</label>
+                <input aria-describedby="stellarBoostInstruction" class="move-stellar calc-trigger visually-hidden" type="checkbox" id="stellarL3" />
+                <label class="stellar-btn btn" style="display: none;" for="stellarL3" title="Make this attack Stellar boosted?">Stellar</label>
                 <select class="move-hits calc-trigger hide">
                     <option value="2">2 hits</option>
                     <option value="3">3 hits</option>
                     <option value="4">4 hits</option>
                     <option value="5">5 hits</option>
                 </select>
-                <select class="stat-drops calc-trigger hide" title="How many times was this move used in a row?">>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
                     <option value="1">Once</option>
                     <option value="2">Twice</option>
                     <option value="3">3 times</option>
@@ -596,27 +655,34 @@
                     <option value="3">3 times</option>
                     <option value="4">4 times</option>
                     <option value="5">5 times</option>
+                    <option class="gen-specific g4" value="6">6 times</option>
+                    <option class="gen-specific g4" value="7">7 times</option>
+                    <option class="gen-specific g4" value="8">8 times</option>
+                    <option class="gen-specific g4" value="9">9 times</option>
+                    <option class="gen-specific g4" value="10">10 times</option>
                 </select>
             </div>
             <div class="move4">
                 <select class="move-selector calc-trigger small-select"></select>
                 <input class="move-bp calc-trigger" value="0" />
                 <select class="move-type calc-trigger"></select>
-                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8">
+                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8 g9">
                     <option value="Physical">Physical</option>
                     <option value="Special">Special</option>
                 </select>
                 <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critL4" />
                 <label class="btn crit-btn" for="critL4" title="Force this attack to be a critical hit?">Crit</label>
                 <input aria-describedby="zMoveInstruction" class="move-z calc-trigger visually-hidden" type="checkbox" id="zL4"/>
-                <label class="btn z-btn gen-specific g7 g8" for="zL4" title="Make this attack a Z-move?">Z</label>
+                <label class="btn z-btn gen-specific g7 g8 g9" for="zL4" title="Make this attack a Z-move?">Z</label>
+                <input aria-describedby="stellarBoostInstruction" class="move-stellar calc-trigger visually-hidden" type="checkbox" id="stellarL4" />
+                <label class="stellar-btn btn" style="display: none;" for="stellarL4" title="Make this attack Stellar boosted?">Stellar</label>
                 <select class="move-hits calc-trigger hide">
                     <option value="2">2 hits</option>
                     <option value="3">3 hits</option>
                     <option value="4">4 hits</option>
                     <option value="5">5 hits</option>
                 </select>
-                <select class="stat-drops calc-trigger hide" title="How many times was this move used in a row?">>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
                     <option value="1">Once</option>
                     <option value="2">Twice</option>
                     <option value="3">3 times</option>
@@ -630,6 +696,11 @@
                     <option value="3">3 times</option>
                     <option value="4">4 times</option>
                     <option value="5">5 times</option>
+                    <option class="gen-specific g4" value="6">6 times</option>
+                    <option class="gen-specific g4" value="7">7 times</option>
+                    <option class="gen-specific g4" value="8">8 times</option>
+                    <option class="gen-specific g4" value="9">9 times</option>
+                    <option class="gen-specific g4" value="10">10 times</option>
                 </select>
             </div>
         </fieldset>
@@ -639,97 +710,112 @@
         <div aria-label="Field information" role="region">
             <fieldset class="field-info">
                 <legend align="center">Field</legend>
-					<div aria-labelledby="selectLevel" class="gen-specific g4" role="radiogroup" style="width: 10.6em; margin: 0 auto 5px;" title="Select the battle level.">
-						<span class="visually-hidden" id="selectLevel">Select the battle level.</span>
-						<input class="visually-hidden calc-trigger" type="radio" name="level" value="50" id="lv-50" checked="checked" />
-						<label class="btn btn-left" for="lv-50">50</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="level" value="100" id="lv-100" />
-						<label class="btn btn-right" for="lv-100">Open</label>
-					</div>
-					<div aria-labelledby="selectRound" class="gen-specific g4" role="radiogroup" style="width: 16em; margin: 0 auto 5px;" title="Select the round.">
-						<span class="visually-hidden" id="selectRound">Select the round.</span>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round1" value="0" checked="checked"/>
-						<label class="btn btn-xsmall btn-left" for="round1">1</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round2" value="4" />
-						<label class="btn btn-xsmall btn-mid " for="round2">2</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round3" value="8" />
-						<label class="btn btn-xsmall btn-mid" for="round3">3</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round4" value="12" />
-						<label class="btn btn-xsmall btn-mid" for="round4">4</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round5" value="16" />
-						<label class="btn btn-xsmall btn-mid" for="round5">5</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round6" value="20" />
-						<label class="btn btn-xsmall btn-mid" for="round6">6</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round7" value="24" />
-						<label class="btn btn-xsmall btn-mid" for="round7">7</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round8" value="28" />
-						<label class="btn btn-xsmall btn-mid" for="round8">8</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="round" id="round9+" value="31" />
-						<label class="btn btn-iv btn-right" for="round9+">9+</label>
-					</div>
-                <div aria-labelledby="selectBattleFormatInstruction" class="gen-specific g3 g4 g5 g6 g7 g8" role="radiogroup" style="width: 10.6em; margin: 0 auto 5px;" title="Select the battle format.">
+                <div aria-labelledby="selectBattleFormatInstruction" class="gen-specific g3 g4 g5 g6 g7 g8 g9" role="radiogroup" style="width: 8.9em; margin: auto auto 0.4em;" title="Select the battle format.">
                     <span class="visually-hidden" id="selectBattleFormatInstruction">Select the battle format.</span>
-                    <input class="visually-hidden calc-trigger" type="radio" name="format" value="Singles" id="singles-format" checked="checked" />
+                    <input class="visually-hidden calc-trigger" type="radio" name="format" value="Singles" id="singles-format" />
                     <label class="btn btn-left" for="singles-format">Singles</label>
                     <input class="visually-hidden calc-trigger" type="radio" name="format" value="Doubles" id="doubles-format" />
                     <label class="btn btn-right" for="doubles-format">Doubles</label>
                 </div>
-                <div aria-labelledby="selectTerrainInstruction" class="gen-specific g6 g7 g8" role="group" title="Select the current terrain.">
+                <div aria-labelledby="selectDefaultLevelInstruction" role="radiogroup" style="width: 18.3em; margin: auto auto 0.4em;" title="Select the default level.">
+                    <span class="visually-hidden" id="selectDefaultLevelInstruction">Select the default level.</span>
+                    <input class="visually-hidden calc-trigger" type="radio" name="defaultLevel" value="100" id="default-level-100" />
+                    <label class="btn btn-wide btn-left" for="default-level-100">Level 100</label>
+                    <input class="visually-hidden calc-trigger gen-specific g4 g5 g6 g7 g8 g9" type="radio" name="defaultLevel" value="50" id="default-level-50" />
+                    <label class="btn btn-wide btn-mid gen-specific g4 g5 g6 g7 g8 g9" for="default-level-50">Level 50</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="defaultLevel" value="5" id="default-level-5" />
+                    <label class="btn btn-wide btn-right" for="default-level-5">Level 5</label>
+                </div>
+                <div aria-labelledby="selectOMModInstruction" role="group" style="width: 23.1em; margin: 0.4em auto;" title="Select the current Other Metas modifications.">
+                    <span class="visually-hidden" id="selectOMInstruction">Select the current Other Metas modifications.</span>
+                    <input class="visually-hidden ts-trigger calc-trigger om-trigger" type="checkbox" name="ts" value="Tier Shift" id="ts" />
+                    <label class="btn btn-xxwide btn-left" for="ts">Tier Shift</label>
+                    <input class="visually-hidden mnm-trigger calc-trigger om-trigger"  type="checkbox" name="mnm" value="MnM" id="mnm" />
+                    <label class="btn btn-xxwide btn-mid gen-specific g6 g7 g8 g9" for="mnm">Mix and Mega</label>
+                    <input class="visually-hidden scale-trigger calc-trigger om-trigger" type="checkbox" name="scale" value="Scalemons" id="scale" />
+                    <label class="btn btn-xxwide btn-right" for="scale">Scalemons</label>
+                </div>
+                <hr class="gen-specific g6 g7 g8 g9" />
+                <div aria-labelledby="selectTerrainInstruction" class="global-field-effects gen-specific g6 g7 g8 g9" role="radiogroup" title="Select the current terrain.">
                     <span class="visually-hidden" id="selectTerrainInstruction">Select the current terrain.</span>
-                    <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Electric" id="electric" /><label class="btn btn-xxxwide btn-left" for="electric">Electric Terrain</label>
-                    <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Grassy" id="grassy" /><label class="btn btn-xxxwide btn-mid" for="grassy">Grassy Terrain</label>
-                    <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Misty" id="misty" /><label class="btn btn-xxxwide btn-right" for="misty">Misty Terrain</label>
-                    <input class="visually-hidden terrain-trigger calc-trigger" type="checkbox" name="terrain" value="Psychic" id="psychic" /><label class="btn btn-xxxwide btn-mid" for="psychic">Psychic Terrain</label>
+                    <input class="visually-hidden terrain-trigger calc-trigger" type="radio" name="terrain" value="" id="noTerrain" />
+                    <label class="btn btn-left" style="width: 5.55em;" for="noTerrain">No Terrain</label>
+                    <input class="visually-hidden terrain-trigger calc-trigger" type="radio" name="terrain" value="Electric" id="electric" />
+                    <label class="btn btn-mid" for="electric">Electric</label>
+                    <input class="visually-hidden terrain-trigger calc-trigger" type="radio" name="terrain" value="Grassy" id="grassy" />
+                    <label class="btn btn-mid" for="grassy">Grassy</label>
+                    <span class="gen-specific g6 hide">
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="radio" name="terrain" value="Misty" id="g6Misty" />
+                        <label class="btn btn-right" for="g6Misty">Misty</label>
+                    </span>
+                    <span class="gen-specific g0 g7 g8 g9">
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="radio" name="terrain" value="Misty" id="misty" />
+                        <label class="btn btn-mid" for="misty">Misty</label>
+                        <input class="visually-hidden terrain-trigger calc-trigger" type="radio" name="terrain" value="Psychic" id="psychic" />
+                        <label class="btn btn-right" for="psychic">Psychic</label>
+                    </span>
                 </div>
-                <hr class="gen-specific g6 g7 g8" />
-                <div aria-labelledby="selectWeatherInstruction" role="radiogroup">
+                <div aria-labelledby="selectWeatherInstruction" class="global-field-effects" role="radiogroup" title="Select the current weather condition.">
                     <span class="visually-hidden" id="selectWeatherInstruction">Select the current weather condition.</span>
-                    <div class="gen-specific g3 g4 g5 g6 g7 g8" style="width: 22.2em; margin: 5px auto;" title="Select the current weather condition.">
-                        <input class="visually-hidden calc-trigger" type="radio" name="weather" value="" id="clear" checked="checked" />
-                        <label class="btn btn-small btn-left" for="clear">None</label>
-                        <input class="visually-hidden calc-trigger" type="radio" name="weather" value="Sun" id="sun" />
-                        <label class="btn btn-small btn-mid" for="sun">Sun</label>
-                        <input class="visually-hidden calc-trigger" type="radio" name="weather" value="Rain" id="rain" />
-                        <label class="btn btn-small btn-mid" for="rain">Rain</label>
-                        <input class="visually-hidden calc-trigger" type="radio" name="weather" value="Sand" id="sand" />
-                        <label class="btn btn-small btn-mid" for="sand">Sand</label>
-                        <input class="visually-hidden calc-trigger" type="radio" name="weather" value="Hail" id="hail" />
-                        <label class="btn btn-small btn-right" for="hail">Hail</label>
+                    <div class="gen-specific g2 g3 g4 g5 g6 g7 g8 g9" style="margin-bottom: 0;">
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="" id="clear" checked="checked" />
+                        <label class="btn btn-left" style="width: 5.55em;" for="clear">No Weather</label>
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Sun" id="sun" />
+                        <label class="btn btn-mid" for="sun">Sun</label>
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Rain" id="rain" />
+                        <label class="btn btn-mid" for="rain">Rain</label>
+                        <span class="gen-specific g2 hide">
+                            <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Sand" id="g2Sand" />
+                            <label class="btn btn-right" for="g2Sand">Sand</label>
+                        </span>
+                        <span class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                            <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Sand" id="sand" />
+                            <label class="btn btn-mid" for="sand">Sand</label>
+                        </span>
+                        <span class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Hail" id="hail" />
+                            <label class="btn btn-right" for="hail">Hail</label>
+                        </span>
+                        <span class="gen-specific g9 hide">
+                            <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Snow" id="snow" />
+                            <label class="btn btn-right" for="snow">Snow</label>
+                        </span>
                     </div>
-                    <div class="gen-specific g6 g7 g8" title="Select the current weather condition.">
-                        <input class="visually-hidden calc-trigger" type="radio" name="weather" value="Harsh Sunshine" id="harsh-sunshine" />
-                        <label class="btn btn-xxxwide btn-left" for="harsh-sunshine">Harsh Sunshine</label>
-                        <input class="visually-hidden calc-trigger" type="radio" name="weather" value="Heavy Rain" id="heavy-rain" />
-                        <label class="btn btn-xxxwide btn-mid" for="heavy-rain">Heavy Rain</label>
-                        <input class="visually-hidden calc-trigger" type="radio" name="weather" value="Strong Winds" id="strong-winds" />
-                        <label class="btn btn-xxxwide btn-right" for="strong-winds">Strong Winds</label>
+                    <div class="gen-specific g6 g7 g8 g9" style="margin-top: 0">
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Harsh Sunshine" id="harsh-sunshine" />
+                        <label class="btn btn-xxwide btn-left" for="harsh-sunshine">Harsh Sunshine</label>
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Heavy Rain" id="heavy-rain" />
+                        <label class="btn btn-xxwide btn-mid" for="heavy-rain">Heavy Rain</label>
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Strong Winds" id="strong-winds" />
+                        <label class="btn btn-xxwide btn-right" for="strong-winds">Strong Winds</label>
                     </div>
-                  </div>
-                <div aria-labelledby="selectGscWeatherInstruction" class="gen-specific g2 hide" role="radiogroup" style="width: 17.8em; margin: 0 auto 5px;" title="Select the current weather condition.">
-                    <span class="visually-hidden" id="selectGscWeatherInstruction">Select the current weather condition.</span>
-                    <input class="visually-hidden calc-trigger" type="radio" name="gscWeather" value="" id="gscClear" checked="checked" />
-                    <label class="btn btn-small btn-left" for="gscClear">None</label>
-                    <input class="visually-hidden calc-trigger" type="radio" name="gscWeather" value="Sun" id="gscSun" />
-                    <label class="btn btn-small btn-mid" for="gscSun">Sun</label>
-                    <input class="visually-hidden calc-trigger" type="radio" name="gscWeather" value="Rain" id="gscRain" />
-                    <label class="btn btn-small btn-mid" for="gscRain">Rain</label>
-                    <input class="visually-hidden calc-trigger" type="radio" name="gscWeather" value="Sand" id="gscSand" />
-                    <label class="btn btn-small btn-right" for="gscSand">Sand</label>
                 </div>
-                <div class="gen-specific g5 g6 g7 g8" style="width: 22.2em; margin: 5px auto; display: inline-block;">
-                    <span hidden id="magicRoomInstruction">Is Magic Room in effect?</span>
-                    <span hidden id="wonderRoomInstruction">Is Wonder Room in effect?</span>
-                    <input aria-describedby="magicRoomInstruction" class="visually-hidden calc-trigger" type="checkbox" id="magicroom" />
-                    <label class="btn btn-xxxwide btn-left" for="magicroom">Magic Room</label>
-                    <input aria-describedby="wonderRoomInstruction" class="visually-hidden calc-trigger" type="checkbox" id="wonderroom" />
-                    <label class="btn btn-xxxwide btn-right" for="wonderroom">Wonder Room</label>
+                <div aria-labelledby="selectRuinInstruction" class="global-field-effects gen-specific g9 format-specific doubles" role="group" title="Select the ruin abilities from other Pok&eacute;mon on the field.">
+                    <span class="visually-hidden" id="selectRuinInstruction">Select the active Ruin abilities from other Poke&eacute;mon on the field.</span>
+                    <input class="visually-hidden calc-trigger" type="checkbox" name="ruin" value="Beads" id="beads" />
+                    <label class="btn btn-left" for="beads">Beads</label>
+                    <input class="visually-hidden calc-trigger" type="checkbox" name="ruin" value="Tablets" id="tablets" />
+                    <label class="btn btn-mid" for="tablets">Tablets</label>
+                    <input class="visually-hidden calc-trigger" type="checkbox" name="ruin" value="Sword" id="sword" />
+                    <label class="btn btn-mid" for="sword">Sword</label>
+                    <input class="visually-hidden calc-trigger" type="checkbox" name="ruin" value="Vessel" id="vessel" />
+                    <label class="btn btn-xwide btn-right" for="vessel">Vessel of Ruin</label>
                 </div>
-                <div class="gen-specific g4 g5 g6 g7 g8" style="width: 5.3em; margin: 5px auto;" title="Is gravity in effect?">
-                    <span hidden id="gravityInstruction">Is gravity in effect?</span>
-                    <input aria-describedby="gravityInstruction" class="visually-hidden calc-trigger" type="checkbox" id="gravity" />
-                    <label class="btn" for="gravity">Gravity</label>
+                <div class=" global-field-effects gen-specific g4 g5 g6 g7 g8 g9">
+                    <span aria-labelledby="roomInstruction" class="gen-specific g5 g6 g7 g8 g9" style="margin-right: 1.6em;" title="Is Magic Room or Wonder Room in effect?">
+                        <span class="visually-hidden" id="selectRoomInstruction">Is Magic Room or Wonder Room in effect?</span>
+                        <input class="visually-hidden calc-trigger" type="checkbox" id="magicRoom" />
+                        <label class="btn btn-xxwide btn-left" for="magicRoom">Magic Room</label>
+                        <input class="visually-hidden calc-trigger" type="checkbox" id="wonderRoom" />
+                        <label class="btn btn-xxwide btn-right" for="wonderRoom">Wonder Room</label>
+                    </span>
+                    <span aria-labelledby="gravityInstruction" title="Is Gravity in effect?">
+                        <span class="visually-hidden" id="gravityInstruction">Is gravity in effect?</span>
+                        <input class="visually-hidden calc-trigger" type="checkbox" id="gravity" />
+                        <label class="btn btn-wide" for="gravity">Gravity</label>
+                    </span>
                 </div>
-                <hr class="gen-specific g2 g3 g4 g5 g6 g7 g8" />
+                <hr class="gen-specific g2 g3 g4 g5 g6 g7 g8 g9" />
                 <table class="field">
                     <thead>
                         <tr>
@@ -738,7 +824,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr class="gen-specific g4 g5 g6 g7 g8">
+                        <tr class="gen-specific g4 g5 g6 g7 g8 g9">
                             <div hidden id="selectStealthRockInstruction">Is Stealth Rock affecting this side of the field?</div>
                             <td><div class="left" title="Is Stealth Rock affecting this side of the field?">
                                 <input aria-describedby="selectStealthRockInstruction" class="visually-hidden calc-trigger" type="checkbox" id="srL" />
@@ -749,7 +835,7 @@
                                 <label class="btn btn-xwide" for="srR">Stealth Rock</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g8">
+                        <tr class="gen-specific g8 hide">
                             <div hidden id="selectSteelsurgeInstruction">Is Steelsurge affecting this side of the field?</div>
                             <td><div class="left" title="Is Steelsurge affecting this side of the field?">
                                 <input aria-describedby="selectSteelsurgeInstruction" class="visually-hidden calc-trigger" type="checkbox" id="steelsurgeL" />
@@ -760,7 +846,7 @@
                                 <label class="btn btn-xwide" for="steelsurgeR">Steelsurge</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g8">
+                        <tr class="gen-specific g8 hide">
                             <div hidden id="selectVinefireInstruction">Is Vine Lash and/or Wildfire affecting this side of the field?</div>
                             <td><div class="left" title="Is Vine Lash/Wildfire affecting this side of the field?">
                                 <input aria-describedby="selectVinefireInstruction" class="visually-hidden calc-trigger" type="checkbox" id="vinelashL" />
@@ -775,7 +861,7 @@
                                 <label class="btn btn-wide btn-right" for="vinelashR">Vine Lash</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g8">
+                        <tr class="gen-specific g8 hide">
                             <div hidden id="selectCannonlithInstruction">Is Cannonade and/or Volcalith affecting this side of the field?</div>
                             <td><div class="left" title="Is Cannonade/Volcalith affecting this side of the field?">
                                 <input aria-describedby="selectCannonlithInstruction" class="visually-hidden calc-trigger" type="checkbox" id="cannonadeL" />
@@ -790,7 +876,7 @@
                                 <label class="btn btn-wide btn-right" for="cannonadeR">Cannonade</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g3 g4 g5 g6 g7 g8">
+                        <tr class="gen-specific g3 g4 g5 g6 g7 g8 g9">
                             <div hidden id="selectSpikeInstruction">Are there Spikes on this side of the field?</div>
                             <td><div aria-labelledby="selectSpikeInstruction" class="left" role="radiogroup" title="Are there Spikes on this side of the field?">
                                 <input class="visually-hidden calc-trigger" type="radio" name="spikesL" value="0" id="spikesL0" checked="checked" />
@@ -838,7 +924,7 @@
                                 <label class="btn btn-right" for="reflectR">Reflect</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g2 g3 g4 g5 g6 g7 g8">
+                        <tr class="gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                             <td><div class="left" title="Is this Pok&eacute;mon protected?">
                                 <div hidden id="selectProtectInstruction">Is this Pok&eacute;mon protected?</div>
                                 <input aria-describedby="selectProtectInstruction" class="visually-hidden calc-trigger" type="checkbox" id="protectL" />
@@ -860,7 +946,30 @@
                                 <label class="btn btn-wide" for="leechSeedR">Leech Seed</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g2 g3 g4 g5 g6 g7 g8">
+                        <tr class="gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
+                            <td><div class="left" title="Has this Pok&eacute;mon been affected by Nightmare?">
+                                <div hidden id="selectLeechSeedInstruction">Has this Pok&eacute;mon been affected by Nightmare?</div>
+                                <input aria-describedby="selectNightmareInstruction" class="visually-hidden calc-trigger" type="checkbox" id="nightmareL" />
+                                <label class="btn btn-wide" for="nightmareL">Nightmare</label>
+                            </div></td>
+                            <td><div class="right" title="Has this Pok&eacute;mon been affected by Nightmare?">
+                                <div hidden id="selectLeechSeedInstruction">Has this Pok&eacute;mon been affected by Nightmare?</div>
+                                <input aria-describedby="selectNightmareInstruction" class="visually-hidden calc-trigger" type="checkbox" id="nightmareR" />
+                                <label class="btn btn-wide" for="nightmareR">Nightmare</label>
+                            </div></td>
+                        </tr>
+                        <tr class="gen-specific g9">
+                            <td><div class="left" title="Has this Pok&eacute;mon been affected by Salt Cure?">
+                                <div hidden id="selectSaltCureInstruction">Has this Pok&eacute;mon been affected by Salt Cure?</div>
+                                <input aria-describedby="selectSaltCureInstruction" class="visually-hidden calc-trigger" type="checkbox" id="saltCureL" />
+                                <label class="btn btn-wide" for="saltCureL">Salt Cure</label>
+                            </div></td>
+                            <td><div class="right" title="Has this Pok&eacute;mon been affected by Salt Cure?">
+                                <input aria-describedby="selectSaltCureInstruction" class="visually-hidden calc-trigger" type="checkbox" id="saltCureR" />
+                                <label class="btn btn-wide" for="saltCureR">Salt Cure</label>
+                            </div></td>
+                        </tr>
+                        <tr class="gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                             <td><div class="left" title="Has this Pok&eacute;mon been revealed with Foresight or Odor Sleuth?">
                                 <div hidden id="selectRevealInstruction">Has this Pok&eacute;mon been revealed with Foresight or Odor Sleuth?</div>
                                 <input aria-describedby="selectRevealInstruction" class="visually-hidden calc-trigger" type="checkbox" id="foresightL" />
@@ -871,7 +980,7 @@
                                 <label class="btn btn-wide" for="foresightR">Foresight</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g3 g4 g5 g6 g7 g8">
+                        <tr class="gen-specific g3 g4 g5 g6 g7 g8 g9">
                             <td><div class="left" title="Has this Pok&eacute;mon's power been boosted by an ally's Helping Hand?">
                                 <div hidden id="selectHelpingHandInstruction">Has this Pok&eacute;mon's power been boosted by an ally's Helping Hand?</div>
                                 <input aria-describedby="selectHelpingHandInstruction" class="visually-hidden calc-trigger" type="checkbox" id="helpingHandL" />
@@ -882,7 +991,7 @@
                                 <label class="btn btn-xxwide" for="helpingHandR">Helping Hand</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g4 g5 g6 g7 g8">
+                        <tr class="gen-specific g4 g5 g6 g7 g8 g9">
                             <td><div class="left" title="Has this Pok&eacute;mon's speed been boosted by Tailwind?">
                                 <div hidden id="selectTailwindInstruction">Has this Pok&eacute;mon's power been boosted by an ally's Helping Hand?</div>
                                 <input aria-describedby="selectTailwindInstruction" class="visually-hidden calc-trigger" type="checkbox" id="tailwindL" />
@@ -893,7 +1002,29 @@
                                 <label class="btn btn-xxwide" for="tailwindR">Tailwind</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g5 g6 g7 g8">
+                        <tr class="gen-specific g4 g5 g6 g7 g8 g9">
+                            <td><div class="left" title="Is the Pok&eacute;mon affected by an ally's Flower Gift?">
+                                <div hidden id="selectFlowerGiftInstruction">Is the Pok&eacute;mon affected by an ally's Flower Gift?</div>
+                                <input aria-describedby="selectFlowerGiftInstruction" class="visually-hidden calc-trigger" type="checkbox" id="flowerGiftL" />
+                                <label class="btn btn-xxwide" for="flowerGiftL">Flower Gift</label>
+                            </div></td>
+                            <td><div class="right" title="Is the Pok&eacute;mon affected by an ally's Flower Gift?">
+                                <input aria-describedby="selectFlowerGiftInstruction" class="visually-hidden calc-trigger" type="checkbox" id="flowerGiftR" />
+                                <label class="btn btn-xxwide" for="flowerGiftR">Flower Gift</label>
+                            </div></td>
+                        </tr>
+                        <tr class="gen-specific g4 g5 g6 g7 g8 g9">
+                            <td><div class="left" title="Is the Pok&eacute;mon affected by Power Trick?">
+                                <div hidden id="selectPowerTrickInstruction">Is the Pok&eacute;mon affected by Power Trick?</div>
+                                <input aria-describedby="selectPowerTrickInstruction" class="visually-hidden calc-trigger" type="checkbox" id="powerTrickL" />
+                                <label class="btn btn-xxwide" for="powerTrickL">Power Trick</label>
+                            </div></td>
+                            <td><div class="right" title="Is the Pok&eacute;mon affected by Power Trick?">
+                                <input aria-describedby="selectPowerTrickInstruction" class="visually-hidden calc-trigger" type="checkbox" id="powerTrickR" />
+                                <label class="btn btn-xxwide" for="powerTrickR">Power Trick</label>
+                            </div></td>
+                        </tr>
+                        <tr class="gen-specific g5 g6 g7 g8 g9">
                             <td><div class="left" title="Is the Pok&eacute;mon protected by an ally's Friend Guard?">
                                 <div hidden id="selectFriendGuardInstruction">Is the Pok&eacute;mon protected by an ally's Friend Guard?</div>
                                 <input aria-describedby="selectFriendGuardInstruction" class="visually-hidden calc-trigger" type="checkbox" id="friendGuardL" />
@@ -904,7 +1035,7 @@
                                 <label class="btn btn-xxwide" for="friendGuardR">Friend Guard</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g7 g8">
+                        <tr class="gen-specific g7 g8 g9">
                             <td><div class="left" title="Is the Pok&eacute;mon protected by an ally's Aurora Veil?">
                                 <div hidden id="selectAuroraVeilInstruction">Is the Pok&eacute;mon protected by an ally's Aurora Veil?</div>
                                 <input aria-describedby="selectAuroraVeilInstruction" class="visually-hidden calc-trigger" type="checkbox" id="auroraVeilL" />
@@ -917,16 +1048,16 @@
                         </tr>
                         <tr class="gen-specific g7">
                           <td><div class="left" title="Has the Pok&eacute;mon boosted all its stats one stage?">
-                              <div hidden id="selectStatBoostInstruction">Has the Pok&eacute;mon boosted all its stats one stage?</div>
-                                <input aria-describedby="selectStatBoostInstruction" class="visually-hidden calc-trigger" type="checkbox" id="StatBoostL" />
-                                <label class="btn btn-xxwide" for="StatBoostL">+1 All Stats</label>
+                              <div hidden id="selectBoostAllStatsInstruction">Has the Pok&eacute;mon boosted all its stats one stage?</div>
+                                <input aria-describedby="selectBoostAllStatsInstruction" class="visually-hidden boost-all calc-trigger" type="checkbox" name="boostAllStatsL" value="1" id="boostAllStatsL" />
+                                <label class="btn btn-xxwide" for="boostAllStatsL">+1 All Stats</label>
                               </div></td>
                             <td><div class="right" title="Has the Pok&eacute;mon boosted all its stats one stage?">
-                                <input aria-describedby="selectStatBoostInstruction" class="visually-hidden calc-trigger" type="checkbox" id="StatBoostR" />
-                                <label class="btn btn-xxwide" for="StatBoostR">+1 All Stats</label>
+                                <input aria-describedby="selectBoostAllStatsInstruction" class="visually-hidden omniboost calc-trigger" type="checkbox" name="boostAllStatsR" value="1" id="boostAllStatsR" />
+                                <label class="btn btn-xxwide" for="boostAllStatsR">+1 All Stats</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g7 g8">
+                        <tr class="gen-specific g7 g8 g9">
                           <td><div class="left" title="Is the Pok&eacute;mon boosted by an ally's Battery ability?">
                               <div hidden id="selectBatteryInstruction">Is the Pok&eacute;mon boosted by an ally's Battery ability?</div>
                                 <input aria-describedby="selectBatteryInstruction" class="visually-hidden calc-trigger" type="checkbox" id="batteryL" />
@@ -937,7 +1068,7 @@
                                 <label class="btn btn-xxwide" for="batteryR">Battery</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g8">
+                        <tr class="gen-specific g8 g9">
                           <td><div class="left" title="Is the Pok&eacute;mon boosted by an ally's Power Spot ability?">
                               <div hidden id="selectPowerSpotInstruction">Is the Pok&eacute;mon boosted by an ally's Power Spot ability?</div>
                                 <input aria-describedby="selectPowerSpotInstruction" class="visually-hidden calc-trigger" type="checkbox" id="powerSpotL" />
@@ -948,7 +1079,7 @@
                                 <label class="btn btn-xxwide" for="powerSpotR">Power Spot</label>
                             </div></td>
                         </tr>
-                        <tr class="gen-specific g2 g3 g4 g5 g6 g7 g8">
+                        <tr class="gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                             <td><div class="left" title="Is the defending Pok&eacute;mon switching out?">
                               <div hidden id="selectSwitchingInstruction">Is the defending Pok&eacute;mon switching out?</div>
                                 <input aria-describedby="selectSwitchingInstruction" class="visually-hidden calc-trigger" type="checkbox" id="switchingL" />
@@ -997,7 +1128,12 @@
                     <label>Type</label>
                     <select aria-label="Type 1" class="type1 terrain-trigger calc-trigger"></select>
                     <select aria-label="Type 2" class="type2 terrain-trigger calc-trigger"></select>
-                    <small class="right">(<a class="analysis" target="_blank" href="">Smogon&nbsp;analysis</a>)</small>
+                    <small class="right">(<a class="analysis links-lighten" target="_blank" href="">Smogon&nbsp;analysis</a>)</small>
+                </div>
+                <div class="gen-specific g9">
+                    <label>Tera Type</label>
+                    <select class="teraType terrain-trigger calc-trigger"></select>
+                    <input type="checkbox" title= "Has this Pok&eacute;mon terastalized?" class="teraToggle terrain-trigger calc-trigger">
                 </div>
                 <div class="hide">
                     <label>Forme</label>
@@ -1005,32 +1141,16 @@
                 </div>
                 <div class="hide">
                     <label>Gender</label>
-                    <select class="gender calc-trigger"><option></option><option selected="selected">Male</option><option>Female</option></select>
+                    <select class="gender calc-trigger"><option value="">(Select)</option><option value="M">Male</option><option value="F">Female</option><option value="N">Genderless</option></select>
+                </div>
+                <div>
+                    <label>G-Max</label>
+                    <input type="checkbox" title= "Does this Pok&eacute;mon have the Gigantamax Factor?" class="gmaxToggle calc-trigger">
                 </div>
                 <div>
                     <label for="levelR1">Level</label>
                     <input class="level calc-trigger" id="levelR1" value="100" />
                 </div>
-					<div class="iv-buttons">
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR0" value="0"/>
-						<label class="btn btn-iv btn-left" for="ivR0">0</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR4" value="4" />
-						<label class="btn btn-iv btn-mid " for="ivR4">4</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR8" value="8" />
-						<label class="btn btn-iv btn-mid" for="ivR8">8</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR12" value="12" />
-						<label class="btn btn-iv btn-mid" for="ivR12">12</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR16" value="16" />
-						<label class="btn btn-iv btn-mid" for="ivR16">16</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR20" value="20" />
-						<label class="btn btn-iv btn-mid" for="ivR20">20</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR24" value="24" />
-						<label class="btn btn-iv btn-mid" for="ivR24">24</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR28" value="28" />
-						<label class="btn btn-iv btn-mid" for="ivR28">28</label>
-						<input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR31" value="31" checked="checked"/>
-						<label class="btn btn-iv btn-right" for="ivR31">31</label>
-					</div>
                 <div class="hide">
                     <label for="weightR1">Weight (kg)</label>
                     <input class="weight calc-trigger" id="weightR1" value="10.0" />
@@ -1042,8 +1162,8 @@
                         <tr>
                             <th></th>
                             <th scope="col">Base</th>
-                            <th class="gen-specific g3 g4 g5 g6 g7 g8" scope="col">IVs</th>
-                            <th class="gen-specific g3 g4 g5 g6 g7 g8" scope="col">EVs</th>
+                            <th class="gen-specific g3 g4 g5 g6 g7 g8 g9" scope="col">IVs</th>
+                            <th scope="col">EVs</th>
                             <th class="gen-specific g1 g2 hide" scope="col">DVs</th>
                             <th></th>
                             <th></th>
@@ -1057,10 +1177,10 @@
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivR calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -1077,10 +1197,10 @@
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivR calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -1113,10 +1233,10 @@
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivR calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -1142,17 +1262,17 @@
                                 </select>
                             </td>
                         </tr>
-                        <tr class="sa gen-specific g2 g3 g4 g5 g6 g7 g8">
+                        <tr class="sa gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                             <th scope="row">
                                 <label>Sp. Atk</label>
                             </th>
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivR calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -1178,17 +1298,17 @@
                                 </select>
                             </td>
                         </tr>
-                        <tr class="sd gen-specific g2 g3 g4 g5 g6 g7 g8">
+                        <tr class="sd gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                             <th scope="row">
                                 <label>Sp. Def</label>
                             </th>
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivR calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -1222,6 +1342,9 @@
                                 <input class="base calc-trigger" value="100" />
                             </td>
                             <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td>
                                 <input class="dvs calc-trigger" value="15" />
                             </td>
                             <td><span class="total">236</span>
@@ -1251,10 +1374,10 @@
                             <td>
                                 <input class="base calc-trigger" value="100" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
-                                <input class="ivs ivR calc-trigger" value="31" />
+                            <td class="gen-specific g3 g4 g5 g6 g7 g8 g9">
+                                <input class="ivs calc-trigger" value="31" />
                             </td>
-                            <td class="gen-specific g3 g4 g5 g6 g7 g8">
+                            <td>
                                 <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" />
                             </td>
                             <td class="gen-specific g1 g2 hide">
@@ -1282,11 +1405,21 @@
                             <td><span class="totalMod">---</span>
                             </td>
                         </tr>
+                        <tr class="totalevs">
+                            <th scope="row">
+                                <label>Total</label>
+                            </th>
+                            <td></td>
+                            <td></td>
+                            <td>
+                                <span class="evs calc-trigger">0</span>
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
             <div class="info-group info-selectors">
-                <div class="gen-specific g3 g4 g5 g6 g7 g8">
+                <div class="gen-specific g3 g4 g5 g6 g7 g8 g9">
                     <label for="natureR1">Nature</label>
                     <select class="nature calc-trigger" id="natureR1">
                         <option value="Adamant">Adamant (+Atk, -SpA)</option>
@@ -1316,12 +1449,29 @@
                         <option value="Timid">Timid (+Spe, -Atk)</option>
                     </select>
                 </div>
-                <div class="gen-specific g3 g4 g5 g6 g7 g8">
+                <div class="gen-specific g3 g4 g5 g6 g7 g8 g9">
                     <label for="abilityR1">Ability</label>
                     <select class="ability terrain-trigger calc-trigger" id="abilityR1"></select>
                     <input hidden type="checkbox" title= "Is this ability active?" class="abilityToggle calc-trigger">
+                        <select hidden aria-label="Allies fainted" class="alliesFainted calc-trigger">
+                            <option value="0">Zero allies fainted</option>
+                            <option value="1">One ally fainted</option>
+                            <option value="2">Two allies fainted</option>
+                            <option value="3">Three allies fainted</option>
+                            <option value="4">Four allies fainted</option>
+                            <option value="5">Five allies fainted</option>
+                        </select>
+                        <select hidden aria-label="Boosted Stat" title="What stat is boosted by this ability?" class="boostedStat calc-trigger">
+                            <option value="auto">Auto-Select</option>
+                            <option value="">Inactive</option>
+                            <option value="atk">Attack</option>
+                            <option value="def">Defense</option>
+                            <option value="spa">Special Attack</option>
+                            <option value="spd">Special Defense</option>
+                            <option value="spe">Speed</option>
+                        </select>
                 </div>
-                <div class="gen-specific g2 g3 g4 g5 g6 g7 g8">
+                <div class="gen-specific g2 g3 g4 g5 g6 g7 g8 g9">
                     <label for="itemR1">Item</label>
                     <select class="item terrain-trigger calc-trigger" id="itemR1"></select>
                 </div>
@@ -1359,10 +1509,9 @@
                 <label for="currentHpR1">Current HP</label>
                 <input class="current-hp calc-trigger" id="currentHpR1" value="341" />/<span class="max-hp">341</span> (
                 <input class="percent-hp calc-trigger" value="100" />%)
-					 <input class="visually-hidden max calc-trigger btn-input" type="checkbox" id="maxR" />
-					 <label class="btn btn-xwide gen-specific g8" for="maxR"
-					 title="Use the corresponding Max Move?">Dynamax</label>
-					 <br />
+                <input class="visually-hidden max calc-trigger btn-input" type="checkbox" id="maxR" />
+                <label class="btn max-btn gen-specific g8" for="maxR" title="Use the corresponding Max Move?">Dynamax</label>
+                <br />
                 <br />
                 Health <div class="hpbar"></div>
             </div>
@@ -1370,21 +1519,23 @@
                 <select class="move-selector calc-trigger small-select"></select>
                 <input class="move-bp calc-trigger" value="50" />
                 <select class="move-type calc-trigger"></select>
-                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8">
+                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8 g9">
                     <option value="Physical">Physical</option>
                     <option value="Special">Special</option>
                 </select>
                 <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critR1" />
                 <label class="btn crit-btn" for="critR1" title="Force this attack to be a critical hit?">Crit</label>
                 <input aria-describedby="zMoveInstruction" class="move-z calc-trigger visually-hidden" type="checkbox" id="zR1"/>
-                <label class="btn z-btn gen-specific g7 g8" for="zR1" title="Make this attack a Z-move?">Z</label>
+                <label class="btn z-btn gen-specific g7 g8 g9" for="zR1" title="Make this attack a Z-move?">Z</label>
+                <input aria-describedby="stellarBoostInstruction" class="move-stellar calc-trigger visually-hidden" type="checkbox" id="stellarR1" />
+                <label class="stellar-btn btn" style="display: none;" for="stellarR1" title="Make this attack Stellar boosted?">Stellar</label>
                 <select class="move-hits calc-trigger hide">
                     <option value="2">2 hits</option>
                     <option value="3">3 hits</option>
                     <option value="4">4 hits</option>
                     <option value="5">5 hits</option>
                 </select>
-                <select class="stat-drops calc-trigger hide" title="How many times was this move used in a row?">>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
                     <option value="1">Once</option>
                     <option value="2">Twice</option>
                     <option value="3">3 times</option>
@@ -1398,27 +1549,34 @@
                     <option value="3">3 times</option>
                     <option value="4">4 times</option>
                     <option value="5">5 times</option>
+                    <option class="gen-specific g4" value="6">6 times</option>
+                    <option class="gen-specific g4" value="7">7 times</option>
+                    <option class="gen-specific g4" value="8">8 times</option>
+                    <option class="gen-specific g4" value="9">9 times</option>
+                    <option class="gen-specific g4" value="10">10 times</option>
                 </select>
             </div>
             <div class="move2">
                 <select class="move-selector calc-trigger small-select"></select>
                 <input class="move-bp calc-trigger" value="0" />
                 <select class="move-type calc-trigger"></select>
-                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8">
+                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8 g9">
                     <option value="Physical">Physical</option>
                     <option value="Special">Special</option>
                 </select>
                 <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critR2" />
                 <label class="btn crit-btn" for="critR2" title="Force this attack to be a critical hit?">Crit</label>
                 <input aria-describedby="zMoveInstruction" class="move-z calc-trigger visually-hidden" type="checkbox" id="zR2"/>
-                <label class="btn z-btn gen-specific g7 g8" for="zR2" title="Make this attack a Z-move?">Z</label>
+                <label class="btn z-btn gen-specific g7 g8 g9" for="zR2" title="Make this attack a Z-move?">Z</label>
+                <input aria-describedby="stellarBoostInstruction" class="move-stellar calc-trigger visually-hidden" type="checkbox" id="stellarR2" />
+                <label class="stellar-btn btn" style="display: none;" for="stellarR2" title="Make this attack Stellar boosted?">Stellar</label>
                 <select class="move-hits calc-trigger hide">
                     <option value="2">2 hits</option>
                     <option value="3">3 hits</option>
                     <option value="4">4 hits</option>
                     <option value="5">5 hits</option>
                 </select>
-                <select class="stat-drops calc-trigger hide" title="How many times was this move used in a row?">>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
                     <option value="1">Once</option>
                     <option value="2">Twice</option>
                     <option value="3">3 times</option>
@@ -1432,27 +1590,34 @@
                     <option value="3">3 times</option>
                     <option value="4">4 times</option>
                     <option value="5">5 times</option>
+                    <option class="gen-specific g4" value="6">6 times</option>
+                    <option class="gen-specific g4" value="7">7 times</option>
+                    <option class="gen-specific g4" value="8">8 times</option>
+                    <option class="gen-specific g4" value="9">9 times</option>
+                    <option class="gen-specific g4" value="10">10 times</option>
                 </select>
             </div>
             <div class="move3">
                 <select class="move-selector calc-trigger small-select"></select>
                 <input class="move-bp calc-trigger" value="0" />
                 <select class="move-type calc-trigger"></select>
-                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8">
+                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8 g9">
                     <option value="Physical">Physical</option>
                     <option value="Special">Special</option>
                 </select>
                 <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critR3" />
                 <label class="btn crit-btn" for="critR3" title="Force this attack to be a critical hit?">Crit</label>
                 <input aria-describedby="zMoveInstruction" class="move-z calc-trigger visually-hidden" type="checkbox" id="zR3"/>
-                <label class="btn z-btn gen-specific g7 g8" for="zR3" title="Make this attack a Z-move?">Z</label>
+                <label class="btn z-btn gen-specific g7 g8 g9" for="zR3" title="Make this attack a Z-move?">Z</label>
+               <input aria-describedby="stellarBoostInstruction" class="move-stellar calc-trigger visually-hidden" type="checkbox" id="stellarR3" />
+                <label class="stellar-btn btn" style="display: none;" for="stellarR3" title="Make this attack Stellar boosted?">Stellar</label>
                 <select class="move-hits calc-trigger hide">
                     <option value="2">2 hits</option>
                     <option value="3">3 hits</option>
                     <option value="4">4 hits</option>
                     <option value="5">5 hits</option>
                 </select>
-                <select class="stat-drops calc-trigger hide" title="How many times was this move used in a row?">>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
                     <option value="1">Once</option>
                     <option value="2">Twice</option>
                     <option value="3">3 times</option>
@@ -1466,27 +1631,34 @@
                     <option value="3">3 times</option>
                     <option value="4">4 times</option>
                     <option value="5">5 times</option>
+                    <option class="gen-specific g4" value="6">6 times</option>
+                    <option class="gen-specific g4" value="7">7 times</option>
+                    <option class="gen-specific g4" value="8">8 times</option>
+                    <option class="gen-specific g4" value="9">9 times</option>
+                    <option class="gen-specific g4" value="10">10 times</option>
                 </select>
             </div>
             <div class="move4">
                 <select class="move-selector calc-trigger small-select"></select>
                 <input class="move-bp calc-trigger" value="0" />
                 <select class="move-type calc-trigger"></select>
-                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8">
+                <select class="move-cat calc-trigger gen-specific g4 g5 g6 g7 g8 g9">
                     <option value="Physical">Physical</option>
                     <option value="Special">Special</option>
                 </select>
                 <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critR4" />
                 <label class="btn crit-btn" for="critR4" title="Force this attack to be a critical hit?">Crit</label>
                 <input aria-describedby="zMoveInstruction" class="move-z calc-trigger visually-hidden" type="checkbox" id="zR4"/>
-                <label class="btn z-btn gen-specific g7 g8" for="zR4" title="Make this attack a Z-move?">Z</label>
+                <label class="btn z-btn gen-specific g7 g8 g9" for="zR4" title="Make this attack a Z-move?">Z</label>
+                <input aria-describedby="stellarBoostInstruction" class="move-stellar calc-trigger visually-hidden" type="checkbox" id="stellarR4" />
+                <label class="stellar-btn btn" style="display: none;" for="stellarR4" title="Make this attack Stellar boosted?">Stellar</label>
                 <select class="move-hits calc-trigger hide">
                     <option value="2">2 hits</option>
                     <option value="3">3 hits</option>
                     <option value="4">4 hits</option>
                     <option value="5">5 hits</option>
                 </select>
-                <select class="stat-drops calc-trigger hide" title="How many times was this move used in a row?">>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
                     <option value="1">Once</option>
                     <option value="2">Twice</option>
                     <option value="3">3 times</option>
@@ -1500,13 +1672,15 @@
                     <option value="3">3 times</option>
                     <option value="4">4 times</option>
                     <option value="5">5 times</option>
+                    <option class="gen-specific g4" value="6">6 times</option>
+                    <option class="gen-specific g4" value="7">7 times</option>
+                    <option class="gen-specific g4" value="8">8 times</option>
+                    <option class="gen-specific g4" value="9">9 times</option>
+                    <option class="gen-specific g4" value="10">10 times</option>
                 </select>
             </div>
         </fieldset>
     </div>
-    <script type="text/javascript">
-        var linkExtension = '.template.html';
-    </script>
     <script type="text/javascript" src="./js/vendor/jquery-1.9.1.min.js"></script>
     <script type="text/javascript" src="./js/vendor/select2/select2.min.js"></script>
     <script type="text/javascript" src="./js/vendor/url-search-params-0.1.2.min.js"></script>
@@ -1520,6 +1694,8 @@
     <script type="text/javascript" src="./calc/util.js?"></script>
     <script type="text/javascript" src="./calc/stats.js?"></script>
     <script type="text/javascript" src="./calc/data/species.js?"></script>
+    <script type="text/javascript" src="./js/data/sets/champions.js"></script>
+    <script type="text/javascript" src="./js/data/sets/gen9.js?"></script>
     <script type="text/javascript" src="./js/data/sets/gen8.js?"></script>
     <script type="text/javascript" src="./js/data/sets/gen7.js?"></script>
     <script type="text/javascript" src="./js/data/sets/gen6.js?"></script>
@@ -1539,7 +1715,7 @@
     <script type="text/javascript" src="./calc/field.js?"></script>
     <script type="text/javascript" src="./calc/items.js?"></script>
     <script type="text/javascript" src="./calc/mechanics/util.js?"></script>
-    <script type="text/javascript" src="./calc/mechanics/gen78.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen789.js?"></script>
     <script type="text/javascript" src="./calc/mechanics/gen56.js?"></script>
     <script type="text/javascript" src="./calc/mechanics/gen4.js?"></script>
     <script type="text/javascript" src="./calc/mechanics/gen3.js?"></script>
@@ -1552,12 +1728,20 @@
     <script type="text/javascript" src="./js/shared_controls.js?"></script>
     <script type="text/javascript" src="./js/index_randoms_controls.js?"></script>
     <script type="text/javascript" src="./js/moveset_import.js?"></script>
+    <script type="text/javascript" src="./js/oms_controls.js?"> </script>
 </div>
+<!-- END WRAPPER -->
 
-<div class="credits">Created by Honko, maintained by Austin and Kris
-    <ul><li><a href="https://github.com/smogon/damage-calc/contributors" target="_blank">Contributors</a></li>
-    <li><a href="https://www.smogon.com/forums/threads/pok%C3%A9mon-showdown-damage-calculator.3593546/" target="_blank">Bug Reports</a></li>
-    <li><a href="https://github.com/smogon/damage-calc" target="_blank">GitHub repository</a></li></ul>
+<div class="credits">Created by Honko; maintained by Austin, Kris, <a href="https://github.com/smogon/damage-calc/contributors" class="links-lighten" target="_blank">and others</a>.
+    <ul><li><a href="https://www.smogon.com/forums/threads/pok%C3%A9mon-showdown-damage-calculator.3593546/" class="links-lighten" target="_blank">Bug Reports</a></li>
+    <li><a href="https://github.com/smogon/damage-calc" class="links-lighten" target="_blank">GitHub repository</a></li></ul>
+
+    <select id="dark-theme-toggle">
+        <option value="">Auto dark theme</option>
+        <option value="false">Light theme</option>
+        <option value="true">Dark theme</option>
+    </select>
+    <script type="text/javascript" src="./js/dark-theme-toggle.js?"></script>
 </div>
 
 </body>
