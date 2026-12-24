@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Pok&eacute;mon Gen 4 Battle Factory Analyzer</title>
+    <link rel="icon" type="image/x-icon" href="./img/favicon.png">
+    <link type="text/css" rel="stylesheet" href="./js/vendor/select2/select2.css" />
+    <link type="text/css" rel="stylesheet" href="./css/main.css?" />
+    <link type="text/css" rel="stylesheet" href="./css/vendor/bootstrap.css" />
+    <link type="text/css" rel="stylesheet" href="./css/dark-theme.css?" id="dark-theme-styles">
+    <link type="text/css" rel="stylesheet" href="./factory.css?" />
+    <script>
+        // The upstream scripts report page views through this; there are no analytics here.
+        function gtag() {}
+        // Applies the theme early to avoid a flash of the wrong one.
+        if ((localStorage.getItem('darkTheme') || '' + window.matchMedia('(prefers-color-scheme: dark)').matches) === 'false') {
+            document.getElementById('dark-theme-styles').disabled = true;
+        }
+    </script>
+</head>
+
+<body class="dark-theme">
+
+<div class="header"></div>
+
+<div class="wrapper">
+    <span class="title-text main-title-text">Gen 4 Battle Factory Analyzer</span>
+    <input type="hidden" class="gen" id="gen4" value="4" />
+    <div aria-label="Settings" role="region">
+        <span class="notationSelection" aria-labelledby="selectNotationInstruction" role="radiogroup" title="Select the output notation.">
+            <span class="visually-hidden" id="selectNotationInstruction">Select the output notation.</span>
+            <input class="notation visually-hidden" type="radio" name="notation" id="pixels" value="px" /><label class="btn btn-small btn-left" for="pixels">48th</label>
+            <input class="notation visually-hidden" type="radio" name="notation" id="percentage" value="%" /><label class="btn btn-small btn-right" for="percentage">100%</label>
+        </span>
+    </div>
+    <hr />
+    <div aria-label="Move selection" class="move-result-group" role="region" title="Select a move to show detailed results.">
+        <div  aria-labelledby="resultHeaderL" class="move-result-subgroup" role="radiogroup">
+            <div class="result-move-header"><span id="resultHeaderL">Pok&eacute;mon 1's Moves (select one to show detailed results)</span>
+            </div>
+            <div>
+                <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveL1" checked="checked" aria-describedby="resultDamageL1" />
+                <label class="btn btn-xxxwide btn-top" for="resultMoveL1">Loading...</label>
+                <span id="resultDamageL1">??? - ???%</span>
+            </div>
+            <div>
+                <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveL2" aria-describedby="resultDamageL2" />
+                <label class="btn btn-xxxwide btn-mid" for="resultMoveL2">Loading...</label>
+                <span id="resultDamageL2">??? - ???%</span>
+            </div>
+            <div>
+                <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveL3" aria-describedby="resultDamageL3" />
+                <label class="btn btn-xxxwide btn-mid" for="resultMoveL3">Loading...</label>
+                <span id="resultDamageL3">??? - ???%</span>
+            </div>
+            <div>
+                <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveL4" aria-describedby="resultDamageL4" />
+                <label class="btn btn-xxxwide btn-bottom" for="resultMoveL4">Loading...</label>
+                <span id="resultDamageL4">??? - ???%</span>
+            </div>
+        </div>
+        <div aria-labelledby="resultHeaderR" class="move-result-subgroup" role="radiogroup">
+            <div class="result-move-header"><span id="resultHeaderR">Pok&eacute;mon 2's Moves (select one to show detailed results)</span>
+            </div>
+            <div>
+                <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveR1" aria-describedby="resultDamageR1" />
+                <label class="btn btn-xxxwide btn-top" for="resultMoveR1">Loading...</label>
+                <span id="resultDamageR1">??? - ???%</span>
+            </div>
+            <div>
+                <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveR2" aria-describedby="resultDamageR2" />
+                <label class="btn btn-xxxwide btn-mid" for="resultMoveR2">Loading...</label>
+                <span id="resultDamageR2">??? - ???%</span>
+            </div>
+            <div>
+                <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveR3" aria-describedby="resultDamageR3" />
+                <label class="btn btn-xxxwide btn-mid" for="resultMoveR3">Loading...</label>
+                <span id="resultDamageR3">??? - ???%</span>
+            </div>
+            <div>
+                <input class="result-move visually-hidden" type="radio" name="resultMove" id="resultMoveR4" aria-describedby="resultDamageR4" />
+                <label class="btn btn-xxxwide btn-bottom" for="resultMoveR4">Loading...</label>
+                <span id="resultDamageR4">??? - ???%</span>
+            </div>
+        </div>
+    </div>
+    <div aria-label="Calculation results" class="main-result-group" role="region">
+        <div class="big-text">
+            <span id="mainResult" title="Click to copy.">Loading...</span>
+            <div id="tooltipText">Copied</div>
+        </div>
+        <div class="small-text">
+            <details id="damageValues">
+                <summary id="firstDmgValues" style="display: block;">(If you see this message for more than a few seconds, try enabling JavaScript.)</summary>
+                <p id="restDmgValues" style="white-space: pre-wrap"></p>
+            </details>
+        </div>
+    </div>
+    <div aria-label="Pok&eacute;mon 1" class="panel" role="region">
+        <fieldset class="poke-info" id="p1">
+            <legend align="center">Your Pok&eacute;mon</legend>
+            <div class="trades" title="Trades made during the whole streak, counting the choice of your starting Pok&eacute;mon. From 7 on, your list also has Pok&eacute;mon from the next round.">
+                <label for="trades">Trades made</label>
+                <input type="number" id="trades" min="0" step="1" value="0" />
+                <button type="button" class="btn" id="addTrade" aria-label="Add one trade">+1</button>
+            </div>
+            <div class="team" role="group" aria-label="Current team">
+                Current team
+                <div class="team-slot">
+                    <button type="button" class="btn team-load" title="Show this Pok&eacute;mon">Empty</button>
+                    <button type="button" class="btn team-save" title="Save the Pok&eacute;mon shown below, with its IVs, to slot 1">Save</button>
+                    <button type="button" class="btn team-clear" title="Empty slot 1" aria-label="Empty slot 1">&times;</button>
+                </div>
+                <div class="team-slot">
+                    <button type="button" class="btn team-load" title="Show this Pok&eacute;mon">Empty</button>
+                    <button type="button" class="btn team-save" title="Save the Pok&eacute;mon shown below, with its IVs, to slot 2">Save</button>
+                    <button type="button" class="btn team-clear" title="Empty slot 2" aria-label="Empty slot 2">&times;</button>
+                </div>
+                <div class="team-slot">
+                    <button type="button" class="btn team-load" title="Show this Pok&eacute;mon">Empty</button>
+                    <button type="button" class="btn team-save" title="Save the Pok&eacute;mon shown below, with its IVs, to slot 3">Save</button>
+                    <button type="button" class="btn team-clear" title="Empty slot 3" aria-label="Empty slot 3">&times;</button>
+                </div>
+            </div>
+            <input type="text" class="set-selector calc-trigger" />
+            <div class="info-group top">
+                <div>
+                    <label>Type</label>
+                    <select aria-label="type1" class="type1 terrain-trigger calc-trigger"></select>
+                    <select aria-label="type2" class="type2 terrain-trigger calc-trigger"></select>
+                </div>
+                <div class="hide">
+                    <label>Forme</label>
+                    <select class="forme calc-trigger"></select>
+                </div>
+                <div class="hide">
+                    <label>Gender</label>
+                    <select class="gender calc-trigger"><option value="">(Select)</option><option value="M">Male</option><option value="F">Female</option><option value="N">Genderless</option></select>
+                </div>
+                <div>
+                    <label for="levelL1">Level</label>
+                    <input class="level calc-trigger" id="levelL1" value="50" inputmode="decimal" />
+                </div>
+                <div class="iv-buttons">
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL0" value="0"/>
+                    <label class="btn btn-iv btn-left" for="ivL0">0</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL4" value="4" />
+                    <label class="btn btn-iv btn-mid " for="ivL4">4</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL8" value="8" />
+                    <label class="btn btn-iv btn-mid" for="ivL8">8</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL12" value="12" />
+                    <label class="btn btn-iv btn-mid" for="ivL12">12</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL16" value="16" />
+                    <label class="btn btn-iv btn-mid" for="ivL16">16</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL20" value="20" />
+                    <label class="btn btn-iv btn-mid" for="ivL20">20</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL24" value="24" />
+                    <label class="btn btn-iv btn-mid" for="ivL24">24</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivL" id="ivL31" value="31" checked="checked"/>
+                    <label class="btn btn-iv btn-right" for="ivL31">31</label>
+                </div>
+            </div>
+            <div class="info-group">
+                <table>
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th scope="col">Base</th>
+                            <th scope="col">IVs</th>
+                            <th scope="col">EVs</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="hp">
+                            <th scope="row">
+                                <label>HP</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">341</span>
+                            </td>
+                            <td></td>
+                        </tr>
+                        <tr class="at">
+                            <th scope="row">
+                                <label>Attack</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="df">
+                            <th scope="row">
+                                <label>Defense</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="sa">
+                            <th scope="row">
+                                <label>Sp. Atk</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="sd">
+                            <th scope="row">
+                                <label>Sp. Def</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="sp">
+                            <th scope="row">
+                                <label>Speed</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                            <td><span class="totalMod">---</span>
+                            </td>
+                        </tr>
+                        <tr class="totalevs">
+                            <th scope="row">
+                                <label>Total</label>
+                            </th>
+                            <td></td>
+                            <td></td>
+                            <td>
+                                <span class="evs calc-trigger">0</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="info-group info-selectors">
+                <div>
+                    <label for="natureL1">Nature</label>
+                    <select class="nature calc-trigger" id="natureL1">
+                        <option value="Adamant">Adamant (+Atk, -SpA)</option>
+                        <option value="Bashful">Bashful</option>
+                        <option value="Bold">Bold (+Def, -Atk)</option>
+                        <option value="Brave">Brave (+Atk, -Spe)</option>
+                        <option value="Calm">Calm (+SpD, -Atk)</option>
+                        <option value="Careful">Careful (+SpD, -SpA)</option>
+                        <option value="Docile">Docile</option>
+                        <option value="Gentle">Gentle (+SpD, -Def)</option>
+                        <option value="Hardy" selected="selected">Hardy</option>
+                        <option value="Hasty">Hasty (+Spe, -Def)</option>
+                        <option value="Impish">Impish (+Def, -SpA)</option>
+                        <option value="Jolly">Jolly (+Spe, -SpA)</option>
+                        <option value="Lax">Lax (+Def, -SpD)</option>
+                        <option value="Lonely">Lonely (+Atk, -Def)</option>
+                        <option value="Mild">Mild (+SpA, -Def)</option>
+                        <option value="Modest">Modest (+SpA, -Atk)</option>
+                        <option value="Naive">Naive (+Spe, -SpD)</option>
+                        <option value="Naughty">Naughty (+Atk, -SpD)</option>
+                        <option value="Quiet">Quiet (+SpA, -Spe)</option>
+                        <option value="Quirky">Quirky</option>
+                        <option value="Rash">Rash (+SpA, -SpD)</option>
+                        <option value="Relaxed">Relaxed (+Def, -Spe)</option>
+                        <option value="Sassy">Sassy (+SpD, -Spe)</option>
+                        <option value="Serious">Serious</option>
+                        <option value="Timid">Timid (+Spe, -Atk)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="abilityL1">Ability</label>
+                    <select class="ability terrain-trigger calc-trigger" id="abilityL1"></select>
+                    <input hidden type="checkbox" title= "Is this ability active?" class="abilityToggle calc-trigger">
+                </div>
+                <div>
+                    <label for="itemL1">Item</label>
+                    <select class="item terrain-trigger calc-trigger" id="itemL1"></select>
+                </div>
+                <div>
+                    <label for="statusL1">Status</label>
+                    <select class="status calc-trigger" id="statusL1">
+                        <option value="Healthy">Healthy</option>
+                        <option value="Poisoned">Poisoned</option>
+                        <option value="Badly Poisoned">Badly Poisoned</option>
+                        <option value="Burned">Burned</option>
+                        <option value="Paralyzed">Paralyzed</option>
+                        <option value="Asleep">Asleep</option>
+                        <option value="Frozen">Frozen</option>
+                    </select>
+                    <select aria-label="Toxic counter" class="toxic-counter calc-trigger hide">
+                        <option value="1">1/16</option>
+                        <option value="2">2/16</option>
+                        <option value="3">3/16</option>
+                        <option value="4">4/16</option>
+                        <option value="5">5/16</option>
+                        <option value="6">6/16</option>
+                        <option value="7">7/16</option>
+                        <option value="8">8/16</option>
+                        <option value="9">9/16</option>
+                        <option value="10">10/16</option>
+                        <option value="11">11/16</option>
+                        <option value="12">12/16</option>
+                        <option value="13">13/16</option>
+                        <option value="14">14/16</option>
+                        <option value="15">15/16</option>
+                    </select>
+                </div>
+            </div>
+            <div class="info-group">
+                <label for="currentHpL1">Current HP</label>
+                <input class="current-hp calc-trigger" id="currentHpL1" value="341" inputmode="decimal" />/<span class="max-hp">341</span> (
+                <input class="percent-hp calc-trigger" value="100" inputmode="decimal" />%)
+                <br />
+                <br />
+                Health <div class="hpbar"></div>
+            </div>
+            <div hidden id="criticalHitInstruction">Force this attack to be a critical hit?</div>
+            <div class="move1">
+                <select class="move-selector calc-trigger small-select"></select>
+                <input class="move-bp calc-trigger" value="50" inputmode="decimal" />
+                <select class="move-type calc-trigger"></select>
+                <select class="move-cat calc-trigger">
+                    <option value="Physical">Physical</option>
+                    <option value="Special">Special</option>
+                </select>
+                <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critL1" />
+                <label class="btn crit-btn" for="critL1" title="Force this attack to be a critical hit?">Crit</label>
+                <select class="move-hits calc-trigger hide">
+                    <option value="2">2 hits</option>
+                    <option value="3">3 hits</option>
+                    <option value="4">4 hits</option>
+                    <option value="5">5 hits</option>
+                </select>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                </select>
+                <select class="metronome calc-trigger hide" title="How many times was this move successfully and consecutively used while holding Metronome before this turn?">
+                    <option value="0">Never</option>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                    <option value="6">6 times</option>
+                    <option value="7">7 times</option>
+                    <option value="8">8 times</option>
+                    <option value="9">9 times</option>
+                    <option value="10">10 times</option>
+                </select>
+            </div>
+            <div class="move2">
+                <select class="move-selector calc-trigger small-select"></select>
+                <input class="move-bp calc-trigger" value="0" inputmode="decimal" />
+                <select class="move-type calc-trigger"></select>
+                <select class="move-cat calc-trigger">
+                    <option value="Physical">Physical</option>
+                    <option value="Special">Special</option>
+                </select>
+                <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critL2" />
+                <label class="btn crit-btn" for="critL2" title="Force this attack to be a critical hit?">Crit</label>
+                <select class="move-hits calc-trigger hide">
+                    <option value="2">2 hits</option>
+                    <option value="3">3 hits</option>
+                    <option value="4">4 hits</option>
+                    <option value="5">5 hits</option>
+                </select>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                </select>
+                <select class="metronome calc-trigger hide" title="How many times was this move successfully and consecutively used while holding Metronome before this turn?">
+                    <option value="0">Never</option>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                    <option value="6">6 times</option>
+                    <option value="7">7 times</option>
+                    <option value="8">8 times</option>
+                    <option value="9">9 times</option>
+                    <option value="10">10 times</option>
+                </select>
+            </div>
+            <div class="move3">
+                <select class="move-selector calc-trigger small-select"></select>
+                <input class="move-bp calc-trigger" value="0" inputmode="decimal" />
+                <select class="move-type calc-trigger"></select>
+                <select class="move-cat calc-trigger">
+                    <option value="Physical">Physical</option>
+                    <option value="Special">Special</option>
+                </select>
+                <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critL3" />
+                <label class="btn crit-btn" for="critL3" title="Force this attack to be a critical hit?">Crit</label>
+                <select class="move-hits calc-trigger hide">
+                    <option value="2">2 hits</option>
+                    <option value="3">3 hits</option>
+                    <option value="4">4 hits</option>
+                    <option value="5">5 hits</option>
+                </select>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                </select>
+                <select class="metronome calc-trigger hide" title="How many times was this move successfully and consecutively used while holding Metronome before this turn?">
+                    <option value="0">Never</option>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                    <option value="6">6 times</option>
+                    <option value="7">7 times</option>
+                    <option value="8">8 times</option>
+                    <option value="9">9 times</option>
+                    <option value="10">10 times</option>
+                </select>
+            </div>
+            <div class="move4">
+                <select class="move-selector calc-trigger small-select"></select>
+                <input class="move-bp calc-trigger" value="0" inputmode="decimal" />
+                <select class="move-type calc-trigger"></select>
+                <select class="move-cat calc-trigger">
+                    <option value="Physical">Physical</option>
+                    <option value="Special">Special</option>
+                </select>
+                <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critL4" />
+                <label class="btn crit-btn" for="critL4" title="Force this attack to be a critical hit?">Crit</label>
+                <select class="move-hits calc-trigger hide">
+                    <option value="2">2 hits</option>
+                    <option value="3">3 hits</option>
+                    <option value="4">4 hits</option>
+                    <option value="5">5 hits</option>
+                </select>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                </select>
+                <select class="metronome calc-trigger hide" title="How many times was this move successfully and consecutively used while holding Metronome before this turn?">
+                    <option value="0">Never</option>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                    <option value="6">6 times</option>
+                    <option value="7">7 times</option>
+                    <option value="8">8 times</option>
+                    <option value="9">9 times</option>
+                    <option value="10">10 times</option>
+                </select>
+            </div>
+        </fieldset>
+    </div>
+    <div class="panel">
+        <div aria-label="Field information" role="region">
+            <fieldset class="field-info">
+                <legend align="center">Field</legend>
+                <div aria-labelledby="selectLevel" role="radiogroup" style="width: 10.6em; margin: 0 auto 5px;" title="Select the battle level.">
+                    <span class="visually-hidden" id="selectLevel">Select the battle level.</span>
+                    <input class="visually-hidden calc-trigger" type="radio" name="level" value="50" id="lv-50" checked="checked" />
+                    <label class="btn btn-left" for="lv-50">50</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="level" value="100" id="lv-100" />
+                    <label class="btn btn-right" for="lv-100">Open</label>
+                </div>
+                <div aria-labelledby="selectRound" role="radiogroup" style="width: 14.5em; margin: 0 auto 5px;" title="Select the round.">
+                    <span class="visually-hidden" id="selectRound">Select the round.</span>
+                    <input class="visually-hidden calc-trigger" type="radio" name="round" id="round1" value="1" checked="checked"/>
+                    <label class="btn btn-xxsmall btn-left" for="round1">1</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="round" id="round2" value="2" />
+                    <label class="btn btn-xxsmall btn-mid " for="round2">2</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="round" id="round3" value="3" />
+                    <label class="btn btn-xxsmall btn-mid" for="round3">3</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="round" id="round4" value="4" />
+                    <label class="btn btn-xxsmall btn-mid" for="round4">4</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="round" id="round5" value="5" />
+                    <label class="btn btn-xxsmall btn-mid" for="round5">5</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="round" id="round6" value="6" />
+                    <label class="btn btn-xxsmall btn-mid" for="round6">6</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="round" id="round7" value="7" />
+                    <label class="btn btn-xxsmall btn-mid" for="round7">7</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="round" id="round8" value="8" />
+                    <label class="btn btn-iv btn-right" for="round8">8+</label>
+                </div>
+                <div style="margin: 0 auto 5px; text-align: center;" title="Is this the last opponent of the round? They use Pok&eacute;mon from the next round.">
+                    <input class="visually-hidden calc-trigger" type="checkbox" id="lastOpponent" />
+                    <label class="btn" style="width: 9em;" for="lastOpponent">Last opponent</label>
+                </div>
+                <div aria-labelledby="selectBattleFormatInstruction" role="radiogroup" style="width: 8.9em; margin: auto auto 0.4em;" title="Select the battle format.">
+                    <span class="visually-hidden" id="selectBattleFormatInstruction">Select the battle format.</span>
+                    <input class="visually-hidden calc-trigger" type="radio" name="format" value="Singles" id="singles-format" />
+                    <label class="btn btn-left" for="singles-format">Singles</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="format" value="Doubles" id="doubles-format" />
+                    <label class="btn btn-right" for="doubles-format">Doubles</label>
+                </div>
+                <div aria-labelledby="selectWeatherInstruction" class="global-field-effects"role="radiogroup" title="Select the current weather condition.">
+                    <span class="visually-hidden" id="selectWeatherInstruction">Select the current weather condition.</span>
+                    <div style="margin-bottom: 0;">
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="" id="clear" checked="checked" />
+                        <label class="btn btn-left" style="width: 5.55em;" for="clear">No Weather</label>
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Sun" id="sun" />
+                        <label class="btn btn-mid" for="sun">Sun</label>
+                        <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Rain" id="rain" />
+                        <label class="btn btn-mid" for="rain">Rain</label>
+                        <span>
+                            <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Sand" id="sand" />
+                            <label class="btn btn-mid" for="sand">Sand</label>
+                        </span>
+                        <span>
+                            <input class="weather visually-hidden calc-trigger" type="radio" name="weather" value="Hail" id="hail" />
+                            <label class="btn btn-right" for="hail">Hail</label>
+                        </span>
+                    </div>
+                </div>
+                <div class="global-field-effects">
+                    <span aria-labelledby="gravityInstruction" title="Is Gravity in effect?">
+                        <span class="visually-hidden" id="gravityInstruction">Is gravity in effect?</span>
+                        <input class="visually-hidden calc-trigger" type="checkbox" id="gravity" />
+                        <label class="btn btn-wide" for="gravity">Gravity</label>
+                    </span>
+                </div>
+                <hr />
+                <table class="field">
+                    <thead>
+                        <tr>
+                            <th scope="col"><div class="visually-hidden">Pok&eacute;mon 1's side</div></th>
+                            <th scope="col"><div class="visually-hidden">Pok&eacute;mon 2's side</div></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <div hidden id="selectStealthRockInstruction">Is Stealth Rock affecting this side of the field?</div>
+                            <td><div class="left" title="Is Stealth Rock affecting this side of the field?">
+                                <input aria-describedby="selectStealthRockInstruction" class="visually-hidden calc-trigger" type="checkbox" id="srL" />
+                                <label class="btn btn-xwide" for="srL">Stealth Rock</label>
+                            </div></td>
+                            <td><div class="right" title="Is Stealth Rock affecting this side of the field?">
+                                <input aria-describedby="selectStealthRockInstruction" class="visually-hidden calc-trigger" type="checkbox" id="srR" />
+                                <label class="btn btn-xwide" for="srR">Stealth Rock</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <div hidden id="selectSpikeInstruction">Are there Spikes on this side of the field?</div>
+                            <td><div aria-labelledby="selectSpikeInstruction" class="left" role="radiogroup" title="Are there Spikes on this side of the field?">
+                                <input class="visually-hidden calc-trigger" type="radio" name="spikesL" value="0" id="spikesL0" checked="checked" />
+                                <label class="btn btn-xxsmall btn-left" for="spikesL0">0</label>
+                                <input class="visually-hidden calc-trigger" type="radio" name="spikesL" value="1" id="spikesL1" />
+                                <label class="btn btn-xxsmall btn-mid" for="spikesL1">1</label>
+                                <input class="visually-hidden calc-trigger" type="radio" name="spikesL" value="2" id="spikesL2" />
+                                <label class="btn btn-xxsmall btn-mid" for="spikesL2">2</label>
+                                <input class="visually-hidden calc-trigger" type="radio" name="spikesL" value="3" id="spikesL3" />
+                                <label class="btn btn-wide btn-right" for="spikesL3">3 Spikes</label>
+                            </div></td>
+                            <td><div aria-labelledby="selectSpikeInstruction" class="right" role="radiogroup" title="Are there Spikes on this side of the field?">
+                                <input class="visually-hidden calc-trigger" type="radio" name="spikesR" value="3" id="spikesR3" />
+                                <label class="btn btn-wide btn-left" for="spikesR3">3 Spikes</label>
+                                <input class="visually-hidden calc-trigger" type="radio" name="spikesR" value="2" id="spikesR2" />
+                                <label class="btn btn-xxsmall btn-mid" for="spikesR2">2</label>
+                                <input class="visually-hidden calc-trigger" type="radio" name="spikesR" value="1" id="spikesR1" />
+                                <label class="btn btn-xxsmall btn-mid" for="spikesR1">1</label>
+                                <input class="visually-hidden calc-trigger" type="radio" name="spikesR" value="0" id="spikesR0" checked="checked" />
+                                <label class="btn btn-xxsmall btn-right" for="spikesR0">0</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Is this Pok&eacute;mon protected by Reflect and/or Light Screen?">
+                                <div hidden id="selectScreenInstruction">Is this Pok&eacute;mon protected by Reflect and/or Light Screen?</div>
+                                <input aria-describedby="selectScreenInstruction" class="visually-hidden calc-trigger" type="checkbox" id="reflectL" />
+                                <label class="btn btn-left" for="reflectL">Reflect</label>
+                                <input aria-describedby="selectScreenInstruction" class="visually-hidden calc-trigger" type="checkbox" id="lightScreenL" />
+                                <label class="btn btn-xwide btn-right" for="lightScreenL">Light Screen</label>
+                            </div></td>
+                            <td><div class="right" title="Is this Pok&eacute;mon protected by Reflect and/or Light Screen?">
+                                <input aria-describedby="selectScreenInstruction" class="visually-hidden calc-trigger" type="checkbox" id="lightScreenR" />
+                                <label class="btn btn-xwide btn-left" for="lightScreenR">Light Screen</label>
+                                <input aria-describedby="selectScreenInstruction" class="visually-hidden calc-trigger" type="checkbox" id="reflectR" />
+                                <label class="btn btn-right" for="reflectR">Reflect</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Is this Pok&eacute;mon protected?">
+                                <div hidden id="selectProtectInstruction">Is this Pok&eacute;mon protected?</div>
+                                <input aria-describedby="selectProtectInstruction" class="visually-hidden calc-trigger" type="checkbox" id="protectL" />
+                                <label class="btn btn-wide" for="protectL">Protect</label>
+                            </div></td>
+                            <td><div class="right" title="Is this Pok&eacute;mon protected?">
+                                <input aria-describedby="selectProtectInstruction" class="visually-hidden calc-trigger" type="checkbox" id="protectR" />
+                                <label class="btn btn-wide" for="protectR">Protect</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Has this Pok&eacute;mon been affected by Leech Seed?">
+                                <div hidden id="selectLeechSeedInstruction">Has this Pok&eacute;mon been affected by Leech Seed?</div>
+                                <input aria-describedby="selectLeechSeedInstruction" class="visually-hidden calc-trigger" type="checkbox" id="leechSeedL" />
+                                <label class="btn btn-wide" for="leechSeedL">Leech Seed</label>
+                            </div></td>
+                            <td><div class="right" title="Has this Pok&eacute;mon been affected by Leech Seed?">
+                                <input aria-describedby="selectLeechSeedInstruction" class="visually-hidden calc-trigger" type="checkbox" id="leechSeedR" />
+                                <label class="btn btn-wide" for="leechSeedR">Leech Seed</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Has this Pok&eacute;mon been affected by Nightmare?">
+                                <div hidden id="selectLeechSeedInstruction">Has this Pok&eacute;mon been affected by Nightmare?</div>
+                                <input aria-describedby="selectNightmareInstruction" class="visually-hidden calc-trigger" type="checkbox" id="nightmareL" />
+                                <label class="btn btn-wide" for="nightmareL">Nightmare</label>
+                            </div></td>
+                            <td><div class="right" title="Has this Pok&eacute;mon been affected by Nightmare?">
+                                <div hidden id="selectLeechSeedInstruction">Has this Pok&eacute;mon been affected by Nightmare?</div>
+                                <input aria-describedby="selectNightmareInstruction" class="visually-hidden calc-trigger" type="checkbox" id="nightmareR" />
+                                <label class="btn btn-wide" for="nightmareR">Nightmare</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Has this Pok&eacute;mon been revealed with Foresight or Odor Sleuth?">
+                                <div hidden id="selectRevealInstruction">Has this Pok&eacute;mon been revealed with Foresight or Odor Sleuth?</div>
+                                <input aria-describedby="selectRevealInstruction" class="visually-hidden calc-trigger" type="checkbox" id="foresightL" />
+                                <label class="btn btn-wide" for="foresightL">Foresight</label>
+                            </div></td>
+                            <td><div class="right" title="Has this Pok&eacute;mon been revealed with Foresight or Odor Sleuth?">
+                                <input aria-describedby="selectRevealInstruction" class="visually-hidden calc-trigger" type="checkbox" id="foresightR" />
+                                <label class="btn btn-wide" for="foresightR">Foresight</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Has this Pok&eacute;mon powered up with Charge?">
+                                <div hidden id="selectRevealInstruction">Has this Pok&eacute;mon powered up with Charge?</div>
+                                <input aria-describedby="selectRevealInstruction" class="visually-hidden calc-trigger" type="checkbox" id="chargeL" />
+                                <label class="btn btn-wide" for="chargeL">Charge</label>
+                            </div></td>
+                            <td><div class="right" title="Has this Pok&eacute;mon powered up with Charge?">
+                                <input aria-describedby="selectRevealInstruction" class="visually-hidden calc-trigger" type="checkbox" id="chargeR" />
+                                <label class="btn btn-wide" for="chargeR">Charge</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Has this Pok&eacute;mon's power been boosted by an ally's Helping Hand?">
+                                <div hidden id="selectHelpingHandInstruction">Has this Pok&eacute;mon's power been boosted by an ally's Helping Hand?</div>
+                                <input aria-describedby="selectHelpingHandInstruction" class="visually-hidden calc-trigger" type="checkbox" id="helpingHandL" />
+                                <label class="btn btn-xxwide" for="helpingHandL">Helping Hand</label>
+                            </div></td>
+                            <td><div class="right" title="Has this Pok&eacute;mon's power been boosted by an ally's Helping Hand?">
+                                <input aria-describedby="selectHelpingHandInstruction" class="visually-hidden calc-trigger" type="checkbox" id="helpingHandR" />
+                                <label class="btn btn-xxwide" for="helpingHandR">Helping Hand</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Has this Pok&eacute;mon's speed been boosted by Tailwind?">
+                                <div hidden id="selectTailwindInstruction">Has this Pok&eacute;mon's power been boosted by an ally's Helping Hand?</div>
+                                <input aria-describedby="selectTailwindInstruction" class="visually-hidden calc-trigger" type="checkbox" id="tailwindL" />
+                                <label class="btn btn-xxwide" for="tailwindL">Tailwind</label>
+                            </div></td>
+                            <td><div class="right" title="Has this Pok&eacute;mon's speed been boosted by Tailwind?">
+                                <input aria-describedby="selectTailwindInstruction" class="visually-hidden calc-trigger" type="checkbox" id="tailwindR" />
+                                <label class="btn btn-xxwide" for="tailwindR">Tailwind</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Is the Pok&eacute;mon affected by an ally's Flower Gift?">
+                                <div hidden id="selectFlowerGiftInstruction">Is the Pok&eacute;mon affected by an ally's Flower Gift?</div>
+                                <input aria-describedby="selectFlowerGiftInstruction" class="visually-hidden calc-trigger" type="checkbox" id="flowerGiftL" />
+                                <label class="btn btn-xxwide" for="flowerGiftL">Flower Gift</label>
+                            </div></td>
+                            <td><div class="right" title="Is the Pok&eacute;mon affected by an ally's Flower Gift?">
+                                <input aria-describedby="selectFlowerGiftInstruction" class="visually-hidden calc-trigger" type="checkbox" id="flowerGiftR" />
+                                <label class="btn btn-xxwide" for="flowerGiftR">Flower Gift</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Is the Pok&eacute;mon affected by Power Trick?">
+                                <div hidden id="selectPowerTrickInstruction">Is the Pok&eacute;mon affected by Power Trick?</div>
+                                <input aria-describedby="selectPowerTrickInstruction" class="visually-hidden calc-trigger" type="checkbox" id="powerTrickL" />
+                                <label class="btn btn-xxwide" for="powerTrickL">Power Trick</label>
+                            </div></td>
+                            <td><div class="right" title="Is the Pok&eacute;mon affected by Power Trick?">
+                                <input aria-describedby="selectPowerTrickInstruction" class="visually-hidden calc-trigger" type="checkbox" id="powerTrickR" />
+                                <label class="btn btn-xxwide" for="powerTrickR">Power Trick</label>
+                            </div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="left" title="Is the defending Pok&eacute;mon switching out?">
+                              <div hidden id="selectSwitchingInstruction">Is the defending Pok&eacute;mon switching out?</div>
+                                <input aria-describedby="selectSwitchingInstruction" class="visually-hidden calc-trigger" type="checkbox" id="switchingL" />
+                                <label class="btn btn-xxwide" for="switchingL">Switching Out</label>
+                              </div></td>
+                            <td><div class="right" title="Is the defending Pok&eacute;mon switching out?">
+                                <input aria-describedby="selectSwitchingInstruction" class="visually-hidden calc-trigger" type="checkbox" id="switchingR" />
+                                <label class="btn btn-xxwide" for="switchingR">Switching Out</label>
+                            </div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </fieldset>
+        </div>
+    </div>
+    <div aria-label="Pok&eacute;mon 2" role="region" class="panel">
+        <fieldset class="poke-info" id="p2">
+            <legend align="center">Opponent</legend>
+            <input type="text" class="set-selector calc-trigger" />
+            <div class="info-group top">
+                <div>
+                    <label>Type</label>
+                    <select aria-label="Type 1" class="type1 terrain-trigger calc-trigger"></select>
+                    <select aria-label="Type 2" class="type2 terrain-trigger calc-trigger"></select>
+                </div>
+                <div class="hide">
+                    <label>Forme</label>
+                    <select class="forme calc-trigger"></select>
+                </div>
+                <div class="hide">
+                    <label>Gender</label>
+                    <select class="gender calc-trigger"><option value="">(Select)</option><option value="M">Male</option><option value="F">Female</option><option value="N">Genderless</option></select>
+                </div>
+                <div>
+                    <label for="levelR1">Level</label>
+                    <input class="level calc-trigger" id="levelR1" value="50" inputmode="decimal" />
+                </div>
+                <div class="iv-buttons">
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR0" value="0"/>
+                    <label class="btn btn-iv btn-left" for="ivR0">0</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR4" value="4" />
+                    <label class="btn btn-iv btn-mid " for="ivR4">4</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR8" value="8" />
+                    <label class="btn btn-iv btn-mid" for="ivR8">8</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR12" value="12" />
+                    <label class="btn btn-iv btn-mid" for="ivR12">12</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR16" value="16" />
+                    <label class="btn btn-iv btn-mid" for="ivR16">16</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR20" value="20" />
+                    <label class="btn btn-iv btn-mid" for="ivR20">20</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR24" value="24" />
+                    <label class="btn btn-iv btn-mid" for="ivR24">24</label>
+                    <input class="visually-hidden calc-trigger" type="radio" name="ivR" id="ivR31" value="31" checked="checked"/>
+                    <label class="btn btn-iv btn-right" for="ivR31">31</label>
+                </div>
+            </div>
+            <div class="info-group">
+                <table>
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th scope="col">Base</th>
+                            <th scope="col">IVs</th>
+                            <th scope="col">EVs</th>
+                            <th></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="hp">
+                            <th scope="row">
+                                <label>HP</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">341</span>
+                            </td>
+                            <td></td>
+                        </tr>
+                        <tr class="at">
+                            <th scope="row">
+                                <label>Attack</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="df">
+                            <th scope="row">
+                                <label>Defense</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="sa">
+                            <th scope="row">
+                                <label>Sp. Atk</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="sd">
+                            <th scope="row">
+                                <label>Sp. Def</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr class="sp">
+                            <th scope="row">
+                                <label>Speed</label>
+                            </th>
+                            <td>
+                                <input class="base calc-trigger" value="100" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="ivs calc-trigger" value="31" inputmode="decimal" />
+                            </td>
+                            <td>
+                                <input class="evs calc-trigger" type="number" min="0" max="252" step="4" value="0" inputmode="decimal" />
+                            </td>
+                            <td><span class="total">236</span>
+                            </td>
+                            <td>
+                                <select class="boost calc-trigger">
+                                    <option value="6">+6</option>
+                                    <option value="5">+5</option>
+                                    <option value="4">+4</option>
+                                    <option value="3">+3</option>
+                                    <option value="2">+2</option>
+                                    <option value="1">+1</option>
+                                    <option value="0" selected="selected">--</option>
+                                    <option value="-1">-1</option>
+                                    <option value="-2">-2</option>
+                                    <option value="-3">-3</option>
+                                    <option value="-4">-4</option>
+                                    <option value="-5">-5</option>
+                                    <option value="-6">-6</option>
+                                </select>
+                            </td>
+                            <td><span class="totalMod">---</span>
+                            </td>
+                        </tr>
+                        <tr class="totalevs">
+                            <th scope="row">
+                                <label>Total</label>
+                            </th>
+                            <td></td>
+                            <td></td>
+                            <td>
+                                <span class="evs calc-trigger">0</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="info-group info-selectors">
+                <div>
+                    <label for="natureR1">Nature</label>
+                    <select class="nature calc-trigger" id="natureR1">
+                        <option value="Adamant">Adamant (+Atk, -SpA)</option>
+                        <option value="Bashful">Bashful</option>
+                        <option value="Bold">Bold (+Def, -Atk)</option>
+                        <option value="Brave">Brave (+Atk, -Spe)</option>
+                        <option value="Calm">Calm (+SpD, -Atk)</option>
+                        <option value="Careful">Careful (+SpD, -SpA)</option>
+                        <option value="Docile">Docile</option>
+                        <option value="Gentle">Gentle (+SpD, -Def)</option>
+                        <option value="Hardy" selected="selected">Hardy</option>
+                        <option value="Hasty">Hasty (+Spe, -Def)</option>
+                        <option value="Impish">Impish (+Def, -SpA)</option>
+                        <option value="Jolly">Jolly (+Spe, -SpA)</option>
+                        <option value="Lax">Lax (+Def, -SpD)</option>
+                        <option value="Lonely">Lonely (+Atk, -Def)</option>
+                        <option value="Mild">Mild (+SpA, -Def)</option>
+                        <option value="Modest">Modest (+SpA, -Atk)</option>
+                        <option value="Naive">Naive (+Spe, -SpD)</option>
+                        <option value="Naughty">Naughty (+Atk, -SpD)</option>
+                        <option value="Quiet">Quiet (+SpA, -Spe)</option>
+                        <option value="Quirky">Quirky</option>
+                        <option value="Rash">Rash (+SpA, -SpD)</option>
+                        <option value="Relaxed">Relaxed (+Def, -Spe)</option>
+                        <option value="Sassy">Sassy (+SpD, -Spe)</option>
+                        <option value="Serious">Serious</option>
+                        <option value="Timid">Timid (+Spe, -Atk)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="abilityR1">Ability</label>
+                    <select class="ability terrain-trigger calc-trigger" id="abilityR1"></select>
+                    <input hidden type="checkbox" title= "Is this ability active?" class="abilityToggle calc-trigger">
+                </div>
+                <div>
+                    <label for="itemR1">Item</label>
+                    <select class="item terrain-trigger calc-trigger" id="itemR1"></select>
+                </div>
+                <div>
+                    <label for="statusR1">Status</label>
+                    <select class="status calc-trigger" id="statusR1">
+                        <option value="Healthy">Healthy</option>
+                        <option value="Poisoned">Poisoned</option>
+                        <option value="Badly Poisoned">Badly Poisoned</option>
+                        <option value="Burned">Burned</option>
+                        <option value="Paralyzed">Paralyzed</option>
+                        <option value="Asleep">Asleep</option>
+                        <option value="Frozen">Frozen</option>
+                    </select>
+                    <select aria-label="Toxic counter" class="toxic-counter calc-trigger hide">
+                        <option value="1">1/16</option>
+                        <option value="2">2/16</option>
+                        <option value="3">3/16</option>
+                        <option value="4">4/16</option>
+                        <option value="5">5/16</option>
+                        <option value="6">6/16</option>
+                        <option value="7">7/16</option>
+                        <option value="8">8/16</option>
+                        <option value="9">9/16</option>
+                        <option value="10">10/16</option>
+                        <option value="11">11/16</option>
+                        <option value="12">12/16</option>
+                        <option value="13">13/16</option>
+                        <option value="14">14/16</option>
+                        <option value="15">15/16</option>
+                    </select>
+                </div>
+            </div>
+            <div class="info-group">
+                <label for="currentHpR1">Current HP</label>
+                <input class="current-hp calc-trigger" id="currentHpR1" value="341" inputmode="decimal" />/<span class="max-hp">341</span> (
+                <input class="percent-hp calc-trigger" value="100" inputmode="decimal" />%)
+                <br />
+                <br />
+                Health <div class="hpbar"></div>
+            </div>
+            <div class="move1">
+                <select class="move-selector calc-trigger small-select"></select>
+                <input class="move-bp calc-trigger" value="50" inputmode="decimal" />
+                <select class="move-type calc-trigger"></select>
+                <select class="move-cat calc-trigger">
+                    <option value="Physical">Physical</option>
+                    <option value="Special">Special</option>
+                </select>
+                <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critR1" />
+                <label class="btn crit-btn" for="critR1" title="Force this attack to be a critical hit?">Crit</label>
+                <select class="move-hits calc-trigger hide">
+                    <option value="2">2 hits</option>
+                    <option value="3">3 hits</option>
+                    <option value="4">4 hits</option>
+                    <option value="5">5 hits</option>
+                </select>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                </select>
+                <select class="metronome calc-trigger hide" title="How many times was this move successfully and consecutively used while holding Metronome before this turn?">
+                    <option value="0">Never</option>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                    <option value="6">6 times</option>
+                    <option value="7">7 times</option>
+                    <option value="8">8 times</option>
+                    <option value="9">9 times</option>
+                    <option value="10">10 times</option>
+                </select>
+            </div>
+            <div class="move2">
+                <select class="move-selector calc-trigger small-select"></select>
+                <input class="move-bp calc-trigger" value="0" inputmode="decimal" />
+                <select class="move-type calc-trigger"></select>
+                <select class="move-cat calc-trigger">
+                    <option value="Physical">Physical</option>
+                    <option value="Special">Special</option>
+                </select>
+                <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critR2" />
+                <label class="btn crit-btn" for="critR2" title="Force this attack to be a critical hit?">Crit</label>
+                <select class="move-hits calc-trigger hide">
+                    <option value="2">2 hits</option>
+                    <option value="3">3 hits</option>
+                    <option value="4">4 hits</option>
+                    <option value="5">5 hits</option>
+                </select>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                </select>
+                <select class="metronome calc-trigger hide" title="How many times was this move successfully and consecutively used while holding Metronome before this turn?">
+                    <option value="0">Never</option>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                    <option value="6">6 times</option>
+                    <option value="7">7 times</option>
+                    <option value="8">8 times</option>
+                    <option value="9">9 times</option>
+                    <option value="10">10 times</option>
+                </select>
+            </div>
+            <div class="move3">
+                <select class="move-selector calc-trigger small-select"></select>
+                <input class="move-bp calc-trigger" value="0" inputmode="decimal" />
+                <select class="move-type calc-trigger"></select>
+                <select class="move-cat calc-trigger">
+                    <option value="Physical">Physical</option>
+                    <option value="Special">Special</option>
+                </select>
+                <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critR3" />
+                <label class="btn crit-btn" for="critR3" title="Force this attack to be a critical hit?">Crit</label>
+                <select class="move-hits calc-trigger hide">
+                    <option value="2">2 hits</option>
+                    <option value="3">3 hits</option>
+                    <option value="4">4 hits</option>
+                    <option value="5">5 hits</option>
+                </select>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                </select>
+                <select class="metronome calc-trigger hide" title="How many times was this move successfully and consecutively used while holding Metronome before this turn?">
+                    <option value="0">Never</option>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                    <option value="6">6 times</option>
+                    <option value="7">7 times</option>
+                    <option value="8">8 times</option>
+                    <option value="9">9 times</option>
+                    <option value="10">10 times</option>
+                </select>
+            </div>
+            <div class="move4">
+                <select class="move-selector calc-trigger small-select"></select>
+                <input class="move-bp calc-trigger" value="0" inputmode="decimal" />
+                <select class="move-type calc-trigger"></select>
+                <select class="move-cat calc-trigger">
+                    <option value="Physical">Physical</option>
+                    <option value="Special">Special</option>
+                </select>
+                <input aria-describedby="criticalHitInstruction" class="move-crit calc-trigger visually-hidden" type="checkbox" id="critR4" />
+                <label class="btn crit-btn" for="critR4" title="Force this attack to be a critical hit?">Crit</label>
+                <select class="move-hits calc-trigger hide">
+                    <option value="2">2 hits</option>
+                    <option value="3">3 hits</option>
+                    <option value="4">4 hits</option>
+                    <option value="5">5 hits</option>
+                </select>
+                <select class="move-times calc-trigger hide" title="How many times was this move used in a row?">>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                </select>
+                <select class="metronome calc-trigger hide" title="How many times was this move successfully and consecutively used while holding Metronome before this turn?">
+                    <option value="0">Never</option>
+                    <option value="1">Once</option>
+                    <option value="2">Twice</option>
+                    <option value="3">3 times</option>
+                    <option value="4">4 times</option>
+                    <option value="5">5 times</option>
+                    <option value="6">6 times</option>
+                    <option value="7">7 times</option>
+                    <option value="8">8 times</option>
+                    <option value="9">9 times</option>
+                    <option value="10">10 times</option>
+                </select>
+            </div>
+        </fieldset>
+    </div>
+
+    <script type="text/javascript" src="./js/vendor/jquery-1.9.1.min.js?"></script>
+    <script type="text/javascript" src="./js/vendor/select2/select2.min.js?"></script>
+    <script type="text/javascript" src="./js/vendor/url-search-params-0.1.2.min.js?"></script>
+    <script type="text/javascript">
+        this.__createBinding = function(o, m, k) {
+            o[k] = m[k];
+        };
+        var calc = exports = {};
+        function require() { return exports };
+    </script>
+    <script type="text/javascript" src="./calc/util.js?"></script>
+    <script type="text/javascript" src="./calc/stats.js?"></script>
+    <script type="text/javascript" src="./calc/data/species.js?"></script>
+    <script type="text/javascript" src="./calc/data/types.js?"></script>
+    <script type="text/javascript" src="./calc/data/natures.js?"></script>
+    <script type="text/javascript" src="./calc/data/abilities.js?"></script>
+    <script type="text/javascript" src="./calc/data/moves.js?"></script>
+    <script type="text/javascript" src="./calc/data/items.js?"></script>
+    <script type="text/javascript" src="./calc/data/index.js?"></script>
+    <script type="text/javascript" src="./calc/move.js?"></script>
+    <script type="text/javascript" src="./calc/pokemon.js?"></script>
+    <script type="text/javascript" src="./calc/field.js?"></script>
+    <script type="text/javascript" src="./calc/items.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/util.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen789.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen56.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen4.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen3.js?"></script>
+    <script type="text/javascript" src="./calc/mechanics/gen12.js?"></script>
+    <script type="text/javascript" src="./calc/calc.js?"></script>
+    <script type="text/javascript" src="./calc/desc.js?"></script>
+    <script type="text/javascript" src="./calc/result.js?"></script>
+    <script type="text/javascript" src="./calc/adaptable.js?"></script>
+    <script type="text/javascript" src="./calc/index.js?"></script>
+    <script type="text/javascript" src="./factory_sets.js?"></script>
+    <script type="text/javascript" src="./factory_abilities.js?"></script>
+    <script type="text/javascript" src="./js/shared_controls.js?"></script>
+    <script type="text/javascript" src="./js/index_randoms_controls.js?"></script>
+    <script type="text/javascript" src="./factory.js?"></script>
+</div>
+
+<div class="credits">Based on the <a href="https://github.com/smogon/damage-calc" class="links-lighten" target="_blank">Pok&eacute;mon Showdown damage calculator</a>, created by Honko; maintained by Austin, Kris, <a href="https://github.com/smogon/damage-calc/contributors" class="links-lighten" target="_blank">and others</a>.<br />
+
+    <select id="dark-theme-toggle">
+        <option value="">Auto dark theme</option>
+        <option value="false">Light theme</option>
+        <option value="true">Dark theme</option>
+    </select>
+    <script type="text/javascript" src="./js/dark-theme-toggle.js?"></script>
+</div>
+
+</body>
+
+</html>

@@ -436,9 +436,6 @@ th {
 .btn-xxsmall {
     width: 1em;
 }
-.btn-iv {
-    width: 2em !important;
-}
 .btn-left {
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
@@ -714,12 +711,4 @@ table.field {
 
 .flex-parent {
 	display: flex;
-}
-
-.header {
-    height: 30px;
-}
-
-.iv-buttons {
-    margin: 16px 0 0 0;
 }

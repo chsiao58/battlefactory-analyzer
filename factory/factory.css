@@ -1,0 +1,67 @@
+.header {
+    height: 30px;
+}
+
+.btn-iv {
+    width: 2em !important;
+}
+
+.iv-buttons {
+    margin: 16px 0 0 0;
+}
+
+.trades {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+#p1 .trades label {
+    width: auto;
+    white-space: nowrap;
+}
+
+#p1 .trades input {
+    flex: none;
+    width: 4em;
+}
+
+.team {
+    margin-bottom: 10px;
+}
+
+.team-slot {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+/* .btn has negative margins, made for joined buttons */
+.team .btn,
+.trades .btn {
+    margin: 0;
+    border-radius: 5px;
+}
+
+.trades .btn {
+    width: 3em;
+}
+
+.team .team-clear {
+    width: 2em;
+}
+
+.team-load {
+    flex: 1;
+    text-align: left;
+}
+
+.team-current {
+    font-weight: bold;
+}
+
+.team .btn[disabled] {
+    cursor: default;
+    opacity: 0.6;
+}

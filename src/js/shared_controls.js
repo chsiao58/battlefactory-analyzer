@@ -180,35 +180,6 @@ $(".sl .dvs").keyup(function () {
 	calcHP(poke);
 });
 
-$('input[type=radio][name=ivL]').change(function () {
-	var poke = $(this).closest(".poke-info");
-	$(".ivL").val(this.value);
-	calcHP(poke);
-	calcStats(poke);
-});
-$('input[type=radio][name=ivR]').change(function () {
-	var poke = $(this).closest(".poke-info");
-	$(".ivR").val(this.value);
-	calcHP(poke);
-	calcStats(poke);
-});
-$('input[type=radio][name=level]').change(function () {
-	$(".level").val(this.value);
-	$(".poke-info").each(function () {
-		calcHP($(this));
-		calcStats($(this));
-	});
-});
-$('input[type=radio][name=round]').change(function () {
-	$("#ivL" + this.value).prop("checked", true).change();
-	$("#ivR" + this.value).prop("checked", true).change();
-});
-
-// The Battle Factory level and round buttons only exist on the main (One vs One) page
-function isBattleFactory() {
-	return gen === 4 && $("input[name=round]").length > 0;
-}
-
 function getForcedTeraType(pokemonName) {
 	if (startsWith(pokemonName, "Ogerpon-Cornerstone")) {
 		return "Rock";
@@ -689,11 +660,7 @@ $(".set-selector").change(function () {
 				pokeObj.find(".teraType").val(set.teraType || getForcedTeraType(pokemonName) || pokemon.types[0]);
 			}
 			pokeObj.find(".gmaxToggle").prop("checked", pokemon.canGigantamax && set.isGmax || false);
-			if (isBattleFactory()) {
-				pokeObj.find(".level").val($("input[name=level]:checked").val());
-			} else {
-				pokeObj.find(".level").val(set.level === undefined ? 100 : set.level);
-			}
+			pokeObj.find(".level").val(set.level === undefined ? 100 : set.level);
 			var evsDefault = gen < 3 ? 252 : ($("#randoms").prop("checked") ? 84 : 0);
 			for (i = 0; i < LEGACY_STATS[gen].length; i++) {
 				var stat = $("#randoms").prop("checked") ? legacyStatToStat(LEGACY_STATS[gen][i]) : LEGACY_STATS[gen][i];
@@ -712,10 +679,6 @@ $(".set-selector").change(function () {
 				if (set.sps) {
 					pokeObj.find("." + LEGACY_STATS[gen][i] + " .sps").val(set.sps[stat] !== undefined ? set.sps[stat] : 0);
 				}
-			}
-			if (isBattleFactory()) {
-				// Factory IVs depend on the round rather than on the set
-				$("input[name=round]:checked").change();
 			}
 			setSelectValueIfValid(pokeObj.find(".nature"), set.nature, "Hardy");
 			var abilityFallback = (typeof pokemon.abilities !== "undefined") ? pokemon.abilities[0] : "";
@@ -1912,7 +1875,7 @@ function loadCustomList(id) {
 
 $(document).ready(function () {
 	var params = new URLSearchParams(window.location.search);
-	var g = GENERATION[params.get('gen')] || 4;
+	var g = GENERATION[params.get('gen')] || 9;
 	if ($("#champions").prop("checked")) {
 		/* eslint-disable */
 		g = 0;
